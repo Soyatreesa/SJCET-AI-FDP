@@ -1,0 +1,248 @@
+# Day 1: Foundations of Machine Learning {#sec-day1}
+
+## Chapter Introduction & The Learning Problem
+
+Machine learning replaces brittle, hand-crafted rule tables with parameterized mathematical functions $f_{\boldsymbol{\theta}}: \mathcal{X} \to \mathcal{Y}$ whose parameters $\boldsymbol{\theta}$ are inferred from observed data. Before writing a single training loop, an engineer or educator must distinguish the four nested concentric paradigms of modern artificial intelligence:
+
+- **Artificial Intelligence (AI):** Any computational system capable of goal-directed reasoning, search, planning, or perception—including symbolic logic, minimax search, and statistical learning.
+- **Machine Learning (ML):** The subset of AI where a system improves its performance $P$ on a task $T$ through statistical experience $E$ over a dataset $\mathcal{D}$.
+- **Deep Learning (DL):** Hierarchical representation learning using compositions of differentiable non-linear transformations $f(\mathbf{x}) = f^{[L]} \circ f^{[L-1]} \circ \dots \circ f^{[1]}(\mathbf{x})$ optimized end-to-end via automatic differentiation.
+- **Generative AI & Large Language Models (LLMs):** Probabilistic models trained via self-supervised objectives to approximate high-dimensional data distributions $p_{\text{data}}(\mathbf{x})$ or conditional sequence distributions $P(w_t \mid w_{<t})$.
+
+### The Four Learning Paradigms
+
+| Paradigm | Data Structure | Mathematical Objective | Canonical Examples |
+| :--- | :--- | :--- | :--- |
+| **Supervised Learning** | Paired tuples $\{(\mathbf{x}_i, y_i)\}_{i=1}^n$ | Estimate conditional expectation $\mathbb{E}[Y \mid \mathbf{X}=\mathbf{x}]$ or posterior $P(Y=c \mid \mathbf{x})$ | OLS/Ridge Regression, Logistic Regression, SVM, ResNet |
+| **Unsupervised Learning** | Unlabeled vectors $\{\mathbf{x}_i\}_{i=1}^n \subset \mathbb{R}^d$ | Discover latent manifold, cluster partition, or density $p(\mathbf{x})$ | $k$-Means, DBSCAN, PCA, Autoencoders |
+| **Self-Supervised Learning** | Unlabeled corpus with pretext mask $m(\mathbf{x})$ | Predict masked or future substructure $\mathbf{x}_{\text{masked}}$ from $\mathbf{x}_{\text{visible}}$ | Word2Vec, BERT Masked LM, GPT Next-Token Prediction |
+| **Reinforcement Learning** | Markov Decision Process $(\mathcal{S}, \mathcal{A}, P, R, \gamma)$ | Maximize expected discounted return $J(\pi) = \mathbb{E}_{\tau \sim \pi}[\sum_{t=0}^\infty \gamma^t r_t]$ | Q-Learning, PPO, RLHF for LLM alignment |
+
+### Statistical Learning Theory & Empirical Risk Minimization
+
+::: {#def-erm}
+#### Expected Risk vs. Empirical Risk
+Let $(\mathcal{X}, \mathcal{Y})$ be measurable input and output spaces equipped with an unknown joint probability distribution $P(\mathbf{x}, y)$. Given a non-negative loss function $\ell: \mathcal{Y} \times \mathcal{Y} \to [0, \infty)$ and a hypothesis class $\mathcal{H} = \{f_{\boldsymbol{\theta}} : \boldsymbol{\theta} \in \Theta\}$, the **Expected (True) Risk** of $f_{\boldsymbol{\theta}}$ is:
+
+$$R(f_{\boldsymbol{\theta}}) = \mathbb{E}_{(\mathbf{x}, y) \sim P}\big[\ell(f_{\boldsymbol{\theta}}(\mathbf{x}), y)\big] = \int_{\mathcal{X} \times \mathcal{Y}} \ell(f_{\boldsymbol{\theta}}(\mathbf{x}), y)\, dP(\mathbf{x}, y)$$
+
+Given an i.i.d. training sample $\mathcal{D} = \{(\mathbf{x}_i, y_i)\}_{i=1}^n \sim P^n$, the **Regularized Empirical Risk** is:
+
+$$\hat{R}_{\lambda}(f_{\boldsymbol{\theta}}) = \frac{1}{n} \sum_{i=1}^{n} \ell(f_{\boldsymbol{\theta}}(\mathbf{x}_i), y_i) + \lambda \Omega(\boldsymbol{\theta})$$
+
+where $\lambda \ge 0$ is the regularization hyperparameter and $\Omega(\boldsymbol{\theta})$ is a complexity penalty on the parameters.
+:::
+
+---
+
+## Python Vectorization, Exploratory Data Analysis & Leakage-Free Preprocessing
+
+### Why Vectorization Beats Python Loops
+
+In pure Python, iterating over $n = 10^6$ elements incurs dynamic type-checking and pointer dereferencing on every iteration. `NumPy` stores arrays as contiguous C/Fortran memory buffers (`float64` or `float32`) and dispatches arithmetic to SIMD-vectorized BLAS/LAPACK routines (such as `dgemm` for matrix multiplication $\mathbf{C} = \alpha \mathbf{A}\mathbf{B} + \beta \mathbf{C}$).
+
+### Handling Missing Data, Outliers & Feature Scaling
+
+1. **Missing Value Imputation:** Under Missing At Random (MAR), symmetric numerical distributions are imputed with the training mean $\bar{x}_j$, whereas skewed distributions (such as income or medical charges in [Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)) require the **training median** $\text{med}(x_j)$ to resist extreme tail pull.
+2. **Outlier Detection:**
+   - **Parametric ($Z$-score):** Flag observations with $|z_{ij}| = \frac{|x_{ij} - \mu_j|}{\sigma_j} > 3.0$.
+   - **Non-Parametric (Tukey IQR):** Given quartiles $Q_1$ (25th percentile) and $Q_3$ (75th percentile), let $\text{IQR} = Q_3 - Q_1$; flag values outside $[Q_1 - 1.5\,\text{IQR},\; Q_3 + 1.5\,\text{IQR}]$.
+3. **Feature Scaling Transformations:**
+   - **Standardization ($Z$-score):** $\tilde{x}_{ij} = \frac{x_{ij} - \mu_j}{\sigma_j}$ (zero mean, unit variance; required for PCA, SVM, and regularized linear models).
+   - **Min-Max Scaling:** $\tilde{x}_{ij} = \frac{x_{ij} - x_{j,\min}}{x_{j,\max} - x_{j,\min}} \in [0, 1]$ (sensitive to outliers; used for bounded pixel intensities).
+   - **Robust Scaling:** $\tilde{x}_{ij} = \frac{x_{ij} - \text{med}(x_j)}{\text{IQR}(x_j)}$ (outlier-resistant).
+
+::: {.callout-warning}
+#### Important Concept in ML & AI: The Golden Rule Against Data Leakage
+Never call `.fit()` or `.fit_transform()` of any imputer, scaler, encoder, or feature selector on the full dataset $\mathbf{X}$ before splitting into $\mathbf{X}_{\text{train}}$, $\mathbf{X}_{\text{val}}$, and $\mathbf{X}_{\text{test}}$. Computing $\mu_j$ or $\sigma_j$ across test rows leaks test-distribution moments into the training pipeline, producing artificially inflated validation metrics that collapse in production. Always fit transformers strictly on $\mathbf{X}_{\text{train}}$ and apply `.transform()` to $\mathbf{X}_{\text{val}}$ and $\mathbf{X}_{\text{test}}$.
+:::
+
+---
+
+## Linear Regression, Normal Equations & Gradient Conditioning
+
+::: {#def-linear-model}
+#### Gaussian Linear Regression Model
+Let $\mathbf{X} \in \mathbb{R}^{n \times (d+1)}$ be the design matrix (with a leading column of ones for the intercept $w_0$) and $\mathbf{y} \in \mathbb{R}^n$ be the continuous target vector. The classical linear model assumes:
+
+$$\mathbf{y} = \mathbf{X}\mathbf{w} + \boldsymbol{\varepsilon}, \qquad \boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \sigma^2 \mathbf{I}_n)$$
+:::
+
+::: {#thm-normal-eq}
+#### Equivalence of Gaussian MLE, Ordinary Least Squares, and Ridge Normal Equations
+Under @def-linear-model:
+1. Maximizing the log-likelihood $\ell(\mathbf{w}) = \log p(\mathbf{y} \mid \mathbf{X}, \mathbf{w}, \sigma^2)$ is equivalent to minimizing the Ordinary Least Squares (OLS) objective $\mathcal{L}_{\text{OLS}}(\mathbf{w}) = \frac{1}{2n}\|\mathbf{X}\mathbf{w} - \mathbf{y}\|_2^2$.
+2. Placing an isotropic Gaussian prior $\mathbf{w} \sim \mathcal{N}(\mathbf{0}, \tau^2 \mathbf{I})$ and computing the Maximum A Posteriori (MAP) estimate yields Ridge Regression with $\lambda = \frac{\sigma^2}{n\tau^2}$, whose unique global minimizer for any $\lambda > 0$ is:
+
+$$\mathbf{w}^*_{\text{Ridge}} = \left(\mathbf{X}^\top \mathbf{X} + n\lambda \mathbf{I}\right)^{-1} \mathbf{X}^\top \mathbf{y}$$
+:::
+
+*Proof.* Under $\mathbf{y} \mid \mathbf{X}, \mathbf{w} \sim \mathcal{N}(\mathbf{X}\mathbf{w}, \sigma^2 \mathbf{I}_n)$, the log-likelihood is:
+
+$$\log p(\mathbf{y} \mid \mathbf{X}, \mathbf{w}) = -\frac{n}{2}\log(2\pi\sigma^2) - \frac{1}{2\sigma^2}\|\mathbf{y} - \mathbf{X}\mathbf{w}\|_2^2$$
+
+Maximizing with respect to $\mathbf{w}$ minimizes $\frac{1}{2n}\|\mathbf{X}\mathbf{w} - \mathbf{y}\|_2^2$. Adding the Ridge penalty $\frac{\lambda}{2}\|\mathbf{w}\|_2^2$ gives:
+
+$$\mathcal{L}_{\text{Ridge}}(\mathbf{w}) = \frac{1}{2n}\left(\mathbf{w}^\top \mathbf{X}^\top \mathbf{X}\mathbf{w} - 2\mathbf{y}^\top \mathbf{X}\mathbf{w} + \mathbf{y}^\top \mathbf{y}\right) + \frac{\lambda}{2}\mathbf{w}^\top \mathbf{w}$$
+
+Using the matrix calculus identities $\nabla_{\mathbf{w}}(\mathbf{w}^\top \mathbf{A}\mathbf{w}) = 2\mathbf{A}\mathbf{w}$ (for symmetric $\mathbf{A}$) and $\nabla_{\mathbf{w}}(\mathbf{b}^\top \mathbf{w}) = \mathbf{b}$:
+
+$$\nabla_{\mathbf{w}}\mathcal{L}_{\text{Ridge}}(\mathbf{w}) = \frac{1}{n}\left(\mathbf{X}^\top \mathbf{X}\mathbf{w} - \mathbf{X}^\top \mathbf{y}\right) + \lambda\mathbf{w} = \mathbf{0} \implies \left(\mathbf{X}^\top \mathbf{X} + n\lambda \mathbf{I}\right)\mathbf{w}^* = \mathbf{X}^\top \mathbf{y}$$
+
+Because $\mathbf{X}^\top \mathbf{X}$ is positive semi-definite ($\mathbf{v}^\top \mathbf{X}^\top \mathbf{X}\mathbf{v} = \|\mathbf{X}\mathbf{v}\|_2^2 \ge 0$), its eigenvalues satisfy $\mu_j \ge 0$. Adding $n\lambda \mathbf{I}$ shifts every eigenvalue to $\mu_j + n\lambda > 0$, making $\mathbf{X}^\top \mathbf{X} + n\lambda \mathbf{I}$ strictly positive definite and invertible even when $\text{rank}(\mathbf{X}) < d+1$. $\blacksquare$
+
+### Gradient Descent Convergence & The Hessian Condition Number
+
+When $d > 10^4$, inverting $\mathbf{X}^\top \mathbf{X}$ costs $\mathcal{O}(d^3)$ operations. Instead, we iterate **Batch Gradient Descent**:
+
+$$\mathbf{w}^{(t+1)} = \mathbf{w}^{(t)} - \eta \nabla_{\mathbf{w}}\mathcal{L}(\mathbf{w}^{(t)}) = \mathbf{w}^{(t)} - \frac{\eta}{n}\mathbf{X}^\top\big(\mathbf{X}\mathbf{w}^{(t)} - \mathbf{y}\big)$$
+
+The Hessian of $\mathcal{L}_{\text{OLS}}$ is $\mathbf{H} = \frac{1}{n}\mathbf{X}^\top \mathbf{X}$. For gradient descent to converge, the step size must satisfy $0 < \eta < \frac{2}{\lambda_{\max}(\mathbf{H})}$, and the contraction rate per step is governed by the **condition number** $\kappa(\mathbf{H}) = \frac{\lambda_{\max}(\mathbf{H})}{\lambda_{\min}(\mathbf{H})}$. When features have wildly different scales (e.g., age in $[20, 80]$ vs. annual salary in $[2\times 10^5, 5\times 10^6]$), $\kappa(\mathbf{H}) \gg 10^6$, creating narrow canyon contours where gradient descent zig-zags slowly. Standardizing features brings $\kappa(\mathbf{H})$ close to $1$.
+
+::: {#exm-ols-hand}
+#### Worked Example: 1 Step of Vectorized Gradient Descent vs. Exact Normal Equation
+Suppose we have $n=3$ points $(x_1, y_1)=(1, 2)$, $(x_2, y_2)=(2, 3)$, $(x_3, y_3)=(3, 5)$ with design matrix $\mathbf{X} = \begin{bmatrix} 1 & 1 \\ 1 & 2 \\ 1 & 3 \end{bmatrix}$ and $\mathbf{y} = \begin{bmatrix} 2 \\ 3 \\ 5 \end{bmatrix}$.
+
+1. **Exact OLS Solution:**
+   $$\mathbf{X}^\top \mathbf{X} = \begin{bmatrix} 3 & 6 \\ 6 & 14 \end{bmatrix}, \quad (\mathbf{X}^\top \mathbf{X})^{-1} = \frac{1}{42 - 36}\begin{bmatrix} 14 & -6 \\ -6 & 3 \end{bmatrix} = \begin{bmatrix} 7/3 & -1 \\ -1 & 1/2 \end{bmatrix}, \quad \mathbf{X}^\top \mathbf{y} = \begin{bmatrix} 10 \\ 23 \end{bmatrix}$$
+   $$\mathbf{w}^* = \begin{bmatrix} 7/3 & -1 \\ -1 & 1/2 \end{bmatrix}\begin{bmatrix} 10 \\ 23 \end{bmatrix} = \begin{bmatrix} 1/3 \\ 3/2 \end{bmatrix} \approx \begin{bmatrix} 0.333 \\ 1.500 \end{bmatrix}$$
+
+2. **One Gradient Descent Step from $\mathbf{w}^{(0)} = [0, 0]^\top$ with $\eta = 0.1$:**
+   $$\nabla_{\mathbf{w}}\mathcal{L}(\mathbf{w}^{(0)}) = -\frac{1}{3}\mathbf{X}^\top \mathbf{y} = \begin{bmatrix} -10/3 \\ -23/3 \end{bmatrix} \implies \mathbf{w}^{(1)} = \begin{bmatrix} 0 \\ 0 \end{bmatrix} - 0.1 \begin{bmatrix} -3.333 \\ -7.667 \end{bmatrix} = \begin{bmatrix} 0.333 \\ 0.767 \end{bmatrix}$$
+:::
+
+---
+
+## Core Classification Algorithms
+
+### Logistic Regression & Bernoulli Cross-Entropy
+
+For binary classification $y_i \in \{0, 1\}$, we pass the linear logit $z_i = \mathbf{x}_i^\top \mathbf{w} + b$ through the **logistic sigmoid** $\sigma(z) = \frac{1}{1 + e^{-z}}$, whose derivative satisfies the self-referential identity:
+
+$$\sigma'(z) = \frac{e^{-z}}{(1+e^{-z})^2} = \sigma(z)\big(1 - \sigma(z)\big)$$
+
+::: {#prp-bce-grad}
+#### Gradient of Binary Cross-Entropy Loss
+Given $\hat{p}_i = \sigma(\mathbf{x}_i^\top \mathbf{w} + b)$, the negative log-likelihood of $y_i \sim \text{Bernoulli}(\hat{p}_i)$ divided by $n$ is the Binary Cross-Entropy (BCE) loss:
+
+$$\mathcal{L}_{\text{BCE}}(\mathbf{w}, b) = -\frac{1}{n}\sum_{i=1}^n \big[y_i \log \hat{p}_i + (1-y_i)\log(1-\hat{p}_i)\big]$$
+
+Its gradient with respect to $\mathbf{w}$ takes the identical functional form as linear regression residuals:
+
+$$\nabla_{\mathbf{w}}\mathcal{L}_{\text{BCE}} = \frac{1}{n}\mathbf{X}^\top (\hat{\mathbf{p}} - \mathbf{y})$$
+:::
+
+*Proof.* By the chain rule on sample $i$, $\frac{\partial \ell_i}{\partial \hat{p}_i} = -\frac{y_i}{\hat{p}_i} + \frac{1-y_i}{1-\hat{p}_i} = \frac{\hat{p}_i - y_i}{\hat{p}_i(1-\hat{p}_i)}$. Multiplying by $\frac{\partial \hat{p}_i}{\partial z_i} = \hat{p}_i(1-\hat{p}_i)$ cancels the denominator exactly, leaving $\frac{\partial \ell_i}{\partial z_i} = \hat{p}_i - y_i$. Multiplying by $\nabla_{\mathbf{w}}z_i = \mathbf{x}_i$ and averaging over $n$ yields $\frac{1}{n}\mathbf{X}^\top(\hat{\mathbf{p}} - \mathbf{y})$. $\blacksquare$
+
+### $k$-Nearest Neighbors ($k$-NN) & The Curse of Dimensionality
+
+Given a query point $\mathbf{x}_q \in \mathbb{R}^d$, $k$-NN finds the index set $\mathcal{N}_k(\mathbf{x}_q)$ of the $k$ closest training points under the Minkowski $L_p$ metric $d_p(\mathbf{x}, \mathbf{x}') = \left(\sum_{j=1}^d |x_j - x'_j|^p\right)^{1/p}$ and predicts via majority vote $\hat{y} = \arg\max_{c} \sum_{i \in \mathcal{N}_k(\mathbf{x}_q)} \mathbb{I}[y_i = c]$.
+
+Why does $k$-NN degrade in high dimensions ($d > 50$)? In the unit hypercube $[0, 1]^d$, to capture a small fraction $r \in (0, 1)$ of the data volume inside a sub-hypercube, the required side length along each coordinate axis is $\ell = r^{1/d}$. For $r = 0.01$ and $d = 100$, $\ell = 0.01^{0.01} \approx 0.955$—meaning a "local" neighborhood must span $95.5\%$ of the range of every feature, destroying locality.
+
+### Decision Trees: Shannon Entropy vs. Gini Impurity
+
+At node $m$ containing $N_m$ samples with empirical class proportions $p_{mc} = \frac{1}{N_m}\sum_{i \in \mathcal{R}_m} \mathbb{I}[y_i = c]$ across $C$ classes, impurity is measured by:
+
+$$H(\mathcal{R}_m) = -\sum_{c=1}^{C} p_{mc} \log_2 p_{mc} \quad \text{(Shannon Entropy)}, \qquad G(\mathcal{R}_m) = \sum_{c=1}^{C} p_{mc}(1 - p_{mc}) = 1 - \sum_{c=1}^{C} p_{mc}^2 \quad \text{(Gini Impurity)}$$
+
+Note that using the first-order Taylor approximation $\ln(p_{mc}) \approx p_{mc} - 1$ around $p_{mc}=1$, Shannon entropy is directly approximated by Gini impurity.
+
+::: {#exm-gini-split}
+#### Worked Example: Computing Gini Information Gain for a Binary Split
+Suppose a root node has $N=10$ samples ($6$ Positive, $4$ Negative).
+1. **Root Gini:** $G(\text{Root}) = 1 - \left((0.6)^2 + (0.4)^2\right) = 1 - (0.36 + 0.16) = 0.48$.
+2. **Candidate Split $x_1 \le 2.5$:** Sends $5$ samples to Left ($4$ Pos, $1$ Neg) and $5$ samples to Right ($2$ Pos, $3$ Neg).
+   - $G(\text{Left}) = 1 - (0.8^2 + 0.2^2) = 1 - 0.68 = 0.32$.
+   - $G(\text{Right}) = 1 - (0.4^2 + 0.6^2) = 0.48$.
+3. **Weighted Child Impurity & Gain:**
+   $$G_{\text{split}} = \frac{5}{10}(0.32) + \frac{5}{10}(0.48) = 0.40 \implies \Delta G = 0.48 - 0.40 = 0.08$$
+:::
+
+---
+
+## Bias-Variance Trade-Off, Regularization & Evaluation Metrics
+
+::: {#thm-bias-variance}
+#### Bias-Variance Decomposition of Mean Squared Error
+Assume $y = f(\mathbf{x}) + \varepsilon$ where $\mathbb{E}[\varepsilon]=0$ and $\text{Var}(\varepsilon)=\sigma^2$. For any estimator $\hat{f}_{\mathcal{D}}(\mathbf{x})$ trained on random sample $\mathcal{D} \sim P^n$, the expected out-of-sample squared error at $\mathbf{x}$ decomposes into three non-negative terms:
+
+$$\mathbb{E}_{\mathcal{D}, \varepsilon}\Big[\big(y - \hat{f}_{\mathcal{D}}(\mathbf{x})\big)^2\Big] = \underbrace{\Big(\mathbb{E}_{\mathcal{D}}[\hat{f}_{\mathcal{D}}(\mathbf{x})] - f(\mathbf{x})\Big)^2}_{\text{Bias}^2(\hat{f}(\mathbf{x}))} + \underbrace{\mathbb{E}_{\mathcal{D}}\Big[\big(\hat{f}_{\mathcal{D}}(\mathbf{x}) - \mathbb{E}_{\mathcal{D}}[\hat{f}_{\mathcal{D}}(\mathbf{x})]\big)^2\Big]}_{\text{Variance}(\hat{f}(\mathbf{x}))} + \underbrace{\sigma^2}_{\text{Irreducible Noise}}$$
+:::
+
+*Proof.* Write $y - \hat{f} = (y - f) + (f - \bar{f}) + (\bar{f} - \hat{f})$ where $\bar{f} = \mathbb{E}_{\mathcal{D}}[\hat{f}_{\mathcal{D}}(\mathbf{x})]$. Squaring and taking expectation over $\mathcal{D}$ and $\varepsilon$, all cross-terms vanish because $\mathbb{E}[\varepsilon] = 0$ (independent of $\mathcal{D}$) and $\mathbb{E}_{\mathcal{D}}[\bar{f} - \hat{f}] = \bar{f} - \bar{f} = 0$, leaving $\sigma^2 + (f - \bar{f})^2 + \mathbb{E}_{\mathcal{D}}[(\hat{f} - \bar{f})^2]$. $\blacksquare$
+
+### From-Scratch Python Implementation: Ridge Regression, Decision Stump & Imbalance Metrics
+
+```python
+import numpy as np
+
+class ScratchRidgeRegression:
+    """Closed-form Normal Equation and Batch Gradient Descent for L2-regularized Linear Regression."""
+    def __init__(self, reg_lambda: float = 0.1, lr: float = 0.05, epochs: int = 300):
+        self.reg_lambda = reg_lambda
+        self.lr = lr
+        self.epochs = epochs
+        self.w = None
+        self.b = 0.0
+
+    def fit_closed_form(self, X: np.ndarray, y: np.ndarray):
+        n, d = X.shape
+        X_aug = np.c_[np.ones(n), X]
+        reg_eye = np.eye(d + 1) * (n * self.reg_lambda)
+        reg_eye[0, 0] = 0.0  # Do not regularize intercept b
+        theta = np.linalg.solve(X_aug.T @ X_aug + reg_eye, X_aug.T @ y)
+        self.b, self.w = float(theta[0]), theta[1:]
+        return self
+
+    def fit_gd(self, X: np.ndarray, y: np.ndarray):
+        n, d = X.shape
+        self.w = np.zeros(d)
+        self.b = 0.0
+        for _ in range(self.epochs):
+            err = (X @ self.w + self.b) - y
+            dw = (1.0 / n) * (X.T @ err) + self.reg_lambda * self.w
+            db = float(np.mean(err))
+            self.w -= self.lr * dw
+            self.b -= self.lr * db
+        return self
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return X @ self.w + self.b
+
+def binary_classification_report_scratch(y_true: np.ndarray, y_prob: np.ndarray, threshold: float = 0.5):
+    y_pred = (y_prob >= threshold).astype(int)
+    tp = int(np.sum((y_true == 1) & (y_pred == 1)))
+    fp = int(np.sum((y_true == 0) & (y_pred == 1)))
+    tn = int(np.sum((y_true == 0) & (y_pred == 0)))
+    fn = int(np.sum((y_true == 1) & (y_pred == 0)))
+    precision = tp / max(1, tp + fp)
+    recall = tp / max(1, tp + fn)
+    f1 = (2 * precision * recall) / max(1e-12, precision + recall)
+    return {"TP": tp, "FP": fp, "TN": tn, "FN": fn, "Precision": round(precision, 4), "Recall": round(recall, 4), "F1": round(f1, 4)}
+
+# Verification on synthetic data
+rng = np.random.default_rng(42)
+X_syn = rng.normal(size=(200, 3))
+true_w = np.array([2.5, -1.2, 0.8])
+y_syn = 1.5 + X_syn @ true_w + rng.normal(scale=0.2, size=200)
+
+m_cf = ScratchRidgeRegression(reg_lambda=0.05).fit_closed_form(X_syn, y_syn)
+m_gd = ScratchRidgeRegression(reg_lambda=0.05, lr=0.1, epochs=400).fit_gd(X_syn, y_syn)
+print("Closed-form weights :", np.round(m_cf.w, 4), "Intercept:", round(m_cf.b, 4))
+print("Grad-Descent weights:", np.round(m_gd.w, 4), "Intercept:", round(m_gd.b, 4))
+```
+
+::: {.callout-tip}
+#### Chapter 1 Key Takeaways
+1. **Regularization as Spectral Conditioning:** Ridge ($L_2$) adds $n\lambda$ to every eigenvalue of $\mathbf{X}^\top \mathbf{X}$, shrinking correlated weights smoothly; Lasso ($L_1$) imposes diamond-shaped $\ell_1$-ball level sets whose corners lie on coordinate axes, driving uninformative weights to exact zero.
+2. **Cross-Entropy Cancels Sigmoid Saturation:** Never use Mean Squared Error with a sigmoid output layer for classification—its gradient $\frac{\partial \mathcal{L}}{\partial z} = (\hat{p}-y)\hat{p}(1-\hat{p})$ vanishes when $\hat{p} \in \{0, 1\}$ even if the prediction is completely wrong. Binary Cross-Entropy divides out $\hat{p}(1-\hat{p})$, yielding a linear error signal $\hat{p}-y$.
+3. **Imbalanced Evaluation:** When the positive class represents $<10\%$ of data, a dummy classifier predicting all $0$s achieves $>90\%$ accuracy and high ROC-AUC (due to large $\text{TN}$). Always track **PR-AUC** (`average_precision_score`), **F1**, and class-weighted losses.
+:::
+
+### Day 1 Sample Problems & Worked Solutions
+
+1. **Problem 1.1 (Subgradient of Lasso Regression):** Derive the coordinate-wise soft-thresholding condition for 1D Lasso $\min_w \frac{1}{2n}\sum_{i=1}^n (x_i w - y_i)^2 + \lambda |w|$ assuming normalized feature $\frac{1}{n}\sum_{i=1}^n x_i^2 = 1$.
+   - *Solution:* Let $\rho = \frac{1}{n}\sum_{i=1}^n x_i y_i$ be the OLS correlation. The subdifferential of $\mathcal{L}(w)$ is $\partial \mathcal{L}(w) = w - \rho + \lambda \cdot \text{sign}(w)$ for $w \ne 0$, and $[-\rho - \lambda, -\rho + \lambda]$ at $w = 0$. Setting $0 \in \partial \mathcal{L}(w)$ yields the **Soft-Thresholding Operator** $w^* = S_\lambda(\rho) = \text{sign}(\rho)\max(0, |\rho| - \lambda)$. Thus any feature with $|\rho| \le \lambda$ is zeroed out exactly.
+2. **Problem 1.2 (SMOTE Geometry):** Explain mathematically how Synthetic Minority Over-sampling Technique (SMOTE) generates synthetic minority points and why applying SMOTE *before* `k`-fold splitting causes severe validation leakage.
+   - *Solution:* For a minority sample $\mathbf{x}_i$, SMOTE selects one of its $k$ minority nearest neighbors $\mathbf{x}_{zi}$ at random and interpolates $\mathbf{x}_{\text{new}} = \mathbf{x}_i + u(\mathbf{x}_{zi} - \mathbf{x}_i)$ with $u \sim \text{Uniform}(0, 1)$. If run before splitting, convex combinations of validation points appear in the training fold, placing near-duplicate twins across train and validation splits.

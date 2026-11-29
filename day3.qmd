@@ -1,0 +1,154 @@
+# Day 3: Deep Learning & Sequence Models — From Perceptrons to ResNets and LSTMs {#sec-day3}
+
+## Chapter Introduction & The Representation Learning Revolution
+
+Classical linear models fail on parity problems like **XOR** ($y = x_1 \oplus x_2$) because the positive points $\{(0,1), (1,0)\}$ and negative points $\{(0,0), (1,1)\}$ are not linearly separable in $\mathbb{R}^2$. Deep learning resolves this by stacking learnable linear projections interlaced with elementwise non-linear activations, transforming the coordinate space so that tangled manifolds become linearly separable at the final layer.
+
+---
+
+## Multilayer Perceptrons, Activation Functions & Backpropagation
+
+### Why Non-Linear Activations Are Mathematically Necessary
+
+If a 10-layer neural network used only linear activations $\sigma(\mathbf{z}) = \mathbf{z}$, then $\mathbf{y} = \mathbf{W}^{[10]}\mathbf{W}^{[9]}\cdots \mathbf{W}^{[1]}\mathbf{x} = \tilde{\mathbf{W}}\mathbf{x}$ would collapse into a single matrix multiplication, no more expressive than a 1-layer linear model. Non-linear activations grant neural networks the **Universal Approximation Property** (Cybenko / Hornik): a 2-layer network with a non-polynomial activation can approximate any continuous function on a compact subset of $\mathbb{R}^d$ to arbitrary precision $\epsilon > 0$.
+
+| Activation Function | Formula $\sigma(z)$ | Derivative $\sigma'(z)$ | Range & Gradient Behavior |
+| :--- | :--- | :--- | :--- |
+| **Sigmoid** | $\frac{1}{1+e^{-z}}$ | $\sigma(z)(1-\sigma(z)) \le 0.25$ | $(0, 1)$; non-zero-centered; saturates for $|z|>4$, shrinking gradients by $\ge 4\times$ per layer |
+| **Tanh** | $\frac{e^z - e^{-z}}{e^z + e^{-z}}$ | $1 - \tanh^2(z) \le 1.0$ | $(-1, 1)$; zero-centered; still saturates in deep tails |
+| **ReLU** | $\max(0, z)$ | $\mathbb{I}[z > 0]$ | $[0, \infty)$; unit gradient on active half-space; susceptible to "dying ReLU" if $z < 0$ everywhere |
+| **GELU** | $z \cdot \Phi(z) \approx 0.5z\big(1 + \tanh[\sqrt{2/\pi}(z + 0.044715z^3)]\big)$ | Smooth probabilistic gate | $( -0.17, \infty )$; standard in BERT, GPT, and Vision Transformers |
+
+::: {#thm-backprop}
+#### Matrix Backpropagation Equations for an $L$-Layer MLP
+Consider an $L$-layer MLP with forward equations $\mathbf{z}^{[l]} = \mathbf{W}^{[l]}\mathbf{a}^{[l-1]} + \mathbf{b}^{[l]}$ and $\mathbf{a}^{[l]} = \sigma^{[l]}(\mathbf{z}^{[l]})$ for $l=1, \dots, L$ (where $\mathbf{a}^{[0]} = \mathbf{x}$). Define the layer sensitivity vector $\boldsymbol{\delta}^{[l]} \equiv \nabla_{\mathbf{z}^{[l]}} \mathcal{L}$. Then for any loss $\mathcal{L}(\mathbf{a}^{[L]}, \mathbf{y})$:
+
+$$\begin{aligned}
+\text{(1) Output Sensitivity:} \quad &\boldsymbol{\delta}^{[L]} = \nabla_{\mathbf{a}^{[L]}} \mathcal{L} \odot (\sigma^{[L]})'(\mathbf{z}^{[L]}) \quad \big(\text{or simply } \hat{\mathbf{p}} - \mathbf{y} \text{ for Softmax + Cross-Entropy}\big) \\
+\text{(2) Backward Recursion:} \quad &\boldsymbol{\delta}^{[l]} = \left(\big(\mathbf{W}^{[l+1]}\big)^\top \boldsymbol{\delta}^{[l+1]}\right) \odot (\sigma^{[l]})'(\mathbf{z}^{[l]}) \qquad (l = L-1, \dots, 1) \\
+\text{(3) Parameter Gradients:} \quad &\nabla_{\mathbf{W}^{[l]}} \mathcal{L} = \boldsymbol{\delta}^{[l]} \big(\mathbf{a}^{[l-1]}\big)^\top, \qquad \nabla_{\mathbf{b}^{[l]}} \mathcal{L} = \boldsymbol{\delta}^{[l]}
+\end{aligned}$$
+:::
+
+*Proof.* By the multivariable chain rule, $\frac{\partial \mathcal{L}}{\partial z_j^{[l]}} = \sum_{k} \frac{\partial \mathcal{L}}{\partial z_k^{[l+1]}} \frac{\partial z_k^{[l+1]}}{\partial a_j^{[l]}} \frac{\partial a_j^{[l]}}{\partial z_j^{[l]}}$. Since $z_k^{[l+1]} = \sum_j W_{kj}^{[l+1]} a_j^{[l]} + b_k^{[l+1]}$, we have $\frac{\partial z_k^{[l+1]}}{\partial a_j^{[l]}} = W_{kj}^{[l+1]}$, and $\frac{\partial a_j^{[l]}}{\partial z_j^{[l]}} = (\sigma^{[l]})'(z_j^{[l]})$. Writing the sum over $k$ as matrix-vector multiplication $(\mathbf{W}^{[l+1]})^\top \boldsymbol{\delta}^{[l+1]}$ and applying elementwise product $\odot$ yields (2). Similarly, $\frac{\partial \mathcal{L}}{\partial W_{jk}^{[l]}} = \frac{\partial \mathcal{L}}{\partial z_j^{[l]}} \frac{\partial z_j^{[l]}}{\partial W_{jk}^{[l]}} = \delta_j^{[l]} a_k^{[l-1]}$, which in outer-product form is $\boldsymbol{\delta}^{[l]}(\mathbf{a}^{[l-1]})^\top$. $\blacksquare$
+
+### Variance-Preserving Weight Initialization (Xavier & Kaiming/He)
+
+::: {#prp-he-init}
+#### Kaiming / He Initialization for ReLU Networks
+Consider a linear pre-activation $z = \sum_{j=1}^{n_{\text{in}}} w_j a_j$ where inputs $a_j = \max(0, \tilde{z}_j)$ are outputs of a symmetric zero-mean pre-activation $\tilde{z}_j$ passed through ReLU, and weights $w_j$ are i.i.d. with mean $0$ and variance $\sigma_w^2$. To preserve signal variance across layers ($\text{Var}(z) = \text{Var}(\tilde{z})$), the weight variance must be:
+
+$$\sigma_w^2 = \frac{2}{n_{\text{in}}} \quad \text{(He / Kaiming Normal: } W_{ij} \sim \mathcal{N}(0, 2/n_{\text{in}})\text{)}$$
+:::
+
+*Proof.* Since $w_j$ has zero mean and is independent of $a_j$, $\text{Var}(w_j a_j) = \mathbb{E}[w_j^2]\mathbb{E}[a_j^2] = \sigma_w^2 \mathbb{E}[a_j^2]$. Because $a_j = \max(0, \tilde{z}_j)$ and $\tilde{z}_j$ is symmetrically distributed around $0$, exactly half of the distribution is zeroed out by ReLU, so $\mathbb{E}[a_j^2] = \frac{1}{2}\text{Var}(\tilde{z})$. Summing over $n_{\text{in}}$ independent terms gives $\text{Var}(z) = n_{\text{in}} \sigma_w^2 \left(\frac{1}{2}\text{Var}(\tilde{z})\right)$. Setting $\text{Var}(z) = \text{Var}(\tilde{z})$ requires $\frac{1}{2}n_{\text{in}}\sigma_w^2 = 1 \implies \sigma_w^2 = \frac{2}{n_{\text{in}}}$. (For symmetric linear/tanh activations without zero-clipping, $\mathbb{E}[a_j^2] = \text{Var}(\tilde{z})$, yielding **Xavier/Glorot initialization** $\sigma_w^2 = \frac{1}{n_{\text{in}}}$ or $\frac{2}{n_{\text{in}} + n_{\text{out}}}$.) $\blacksquare$
+
+---
+
+## Convolutional Neural Networks (CNNs) & Landmark Architectures
+
+### Parameter Sharing & Equivariance to Translation
+
+Connecting a $224 \times 224 \times 3$ RGB image ($150,528$ inputs) to $1,000$ hidden units via a dense `nn.Linear` layer requires $1.5 \times 10^8$ weights in a single layer. A $3 \times 3$ `nn.Conv2d(3, 64, kernel_size=3)` layer scans the same local filter bank across all spatial locations, requiring only $64 \times (3 \times 3 \times 3 + 1) = 1,792$ parameters—a $>80,000\times$ reduction—while guaranteeing **translation equivariance** $f(T_{\Delta x, \Delta y}(\mathbf{X})) = T_{\Delta x, \Delta y}(f(\mathbf{X}))$.
+
+| Architecture | Year | Core Architectural Innovation | Parameter & Depth Profile |
+| :--- | :--- | :--- | :--- |
+| **LeNet-5** | 1998 | Alternating $5\times 5$ convolutions and subsampling (pooling) for digit recognition | ~60K parameters · 5 layers |
+| **VGG-16** | 2014 | Replaces large $5\times 5$ / $7\times 7$ filters with stacks of two or three $3\times 3$ filters (same effective receptive field with fewer weights and more ReLUs) | ~138M parameters · 16 layers |
+| **ResNet-50** | 2015 | Residual identity shortcut $\mathbf{y} = \mathcal{F}(\mathbf{x}) + \mathbf{x}$ + $1\times 1$ bottleneck convolutions; eliminates degradation in 50–152 layer networks | ~25.6M parameters · 50 layers |
+
+---
+
+## Sequence Modeling: RNNs, BPTT, LSTM & GRU
+
+### Gated Recurrent Unit (GRU) vs. LSTM
+
+While the LSTM maintains a separate cell state $\mathbf{c}_t$ and hidden state $\mathbf{h}_t$ controlled by three gates ($\mathbf{f}_t, \mathbf{i}_t, \mathbf{o}_t$), Cho et al.'s **Gated Recurrent Unit (GRU)** merges both states into a single vector $\mathbf{h}_t$ using two gates—a **Reset Gate** $\mathbf{r}_t$ and an **Update Gate** $\mathbf{z}_t$:
+
+$$\begin{aligned}
+\mathbf{r}_t &= \sigma(\mathbf{W}_r [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_r), \qquad \mathbf{z}_t = \sigma(\mathbf{W}_z [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_z) \\
+\tilde{\mathbf{h}}_t &= \tanh(\mathbf{W}_h [\mathbf{r}_t \odot \mathbf{h}_{t-1},\, \mathbf{x}_t] + \mathbf{b}_h), \qquad \mathbf{h}_t = (1 - \mathbf{z}_t) \odot \mathbf{h}_{t-1} + \mathbf{z}_t \odot \tilde{\mathbf{h}}_t
+\end{aligned}$$
+
+Notice the convex linear interpolation $(1-\mathbf{z}_t)\odot \mathbf{h}_{t-1} + \mathbf{z}_t \odot \tilde{\mathbf{h}}_t$: when $\mathbf{z}_t \to \mathbf{0}$, $\mathbf{h}_t = \mathbf{h}_{t-1}$ copies past context verbatim across arbitrary sequence lengths with Jacobian $\mathbf{I}$.
+
+### From-Scratch Python Implementation: 2-Layer MLP Solving XOR + Adam Optimizer
+
+```python
+import numpy as np
+
+class ScratchXORMLPWithAdam:
+    """2-layer MLP (2 -> 8 -> 1) trained from scratch in pure NumPy with Adam to solve non-linear XOR."""
+    def __init__(self, hidden_dim: int = 8, lr: float = 0.05, seed: int = 42):
+        rng = np.random.default_rng(seed)
+        self.params = {
+            "W1": rng.normal(0, np.sqrt(2.0 / 2), size=(2, hidden_dim)),
+            "b1": np.zeros((1, hidden_dim)),
+            "W2": rng.normal(0, np.sqrt(1.0 / hidden_dim), size=(hidden_dim, 1)),
+            "b2": np.zeros((1, 1)),
+        }
+        self.m = {k: np.zeros_like(v) for k, v in self.params.items()}
+        self.v = {k: np.zeros_like(v) for k, v in self.params.items()}
+        self.lr = lr
+        self.t = 0
+
+    @staticmethod
+    def _sigmoid(z):
+        return 1.0 / (1.0 + np.exp(-np.clip(z, -500, 500)))
+
+    def train_step(self, X: np.ndarray, y: np.ndarray, beta1=0.9, beta2=0.999, eps=1e-8) -> float:
+        n = X.shape[0]
+        # Forward pass (ReLU hidden, Sigmoid output)
+        z1 = X @ self.params["W1"] + self.params["b1"]
+        a1 = np.maximum(0.0, z1)
+        z2 = a1 @ self.params["W2"] + self.params["b2"]
+        p = self._sigmoid(z2)
+
+        loss = float(-np.mean(y * np.log(p + 1e-12) + (1 - y) * np.log(1 - p + 1e-12)))
+
+        # Backward pass
+        dz2 = (p - y) / n
+        grads = {
+            "W2": a1.T @ dz2,
+            "b2": np.sum(dz2, axis=0, keepdims=True),
+        }
+        da1 = dz2 @ self.params["W2"].T
+        dz1 = da1 * (z1 > 0).astype(float)
+        grads["W1"] = X.T @ dz1
+        grads["b1"] = np.sum(dz1, axis=0, keepdims=True)
+
+        # Adam parameter update with bias correction
+        self.t += 1
+        for k in self.params:
+            self.m[k] = beta1 * self.m[k] + (1 - beta1) * grads[k]
+            self.v[k] = beta2 * self.v[k] + (1 - beta2) * (grads[k] ** 2)
+            m_hat = self.m[k] / (1 - beta1 ** self.t)
+            v_hat = self.v[k] / (1 - beta2 ** self.t)
+            self.params[k] -= self.lr * m_hat / (np.sqrt(v_hat) + eps)
+        return loss
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        a1 = np.maximum(0.0, X @ self.params["W1"] + self.params["b1"])
+        return self._sigmoid(a1 @ self.params["W2"] + self.params["b2"])
+
+X_xor = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=float)
+y_xor = np.array([[0], [1], [1], [0]], dtype=float)
+mlp = ScratchXORMLPWithAdam(hidden_dim=8, lr=0.05)
+for _ in range(300):
+    final_loss = mlp.train_step(X_xor, y_xor)
+print(f"Final XOR Loss: {final_loss:.5f} | Predictions:", np.round(mlp.predict_proba(X_xor).ravel(), 3))
+```
+
+::: {.callout-tip}
+#### Chapter 3 Key Takeaways
+1. **Why Zero-Weight Initialization Fails in Neural Networks:** Unlike logistic regression, initializing $\mathbf{W}^{[l]} = \mathbf{0}$ in a multilayer network causes every hidden neuron in layer $l$ to compute the exact same output and receive the exact same gradient (**symmetry breaking failure**), reducing an $H$-unit layer to a single redundant neuron. Always initialize weights randomly via He or Xavier scaling.
+2. **Train vs. Eval Mode in PyTorch:** `BatchNorm` uses mini-batch statistics $(\mu_{\mathcal{B}}, \sigma_{\mathcal{B}}^2)$ during training and exponential moving averages during inference; `Dropout(p)` randomly zeroes activations and scales survivors by $\frac{1}{1-p}$ (inverted dropout) during training and acts as the identity during evaluation. Forgetting `model.eval()` and `torch.no_grad()` corrupts validation metrics.
+3. **Why Sequence-to-Sequence Bottlenecks Motivate Attention:** Compressing a 100-word sentence into a single fixed-dimensional final LSTM state $\mathbf{h}_T \in \mathbb{R}^d$ creates an information bottleneck; attention allows the decoder to attend directly to all source states $\{\mathbf{h}_1, \dots, \mathbf{h}_T\}$.
+:::
+
+### Day 3 Sample Problems & Worked Solutions
+
+1. **Problem 3.1 (Spatial Output Sizing & Parameter Count):** A 2D convolutional layer receives a tensor of shape `(batch=16, C_in=64, H=56, W=56)` and applies `C_out=128` filters of size `3x3` with `stride=2`, `padding=1`, and `bias=False` (followed by `BatchNorm2d(128)`). Calculate the output tensor shape and total trainable parameters.
+   - *Solution:* $H_{\text{out}} = W_{\text{out}} = \lfloor(56 - 3 + 2(1))/2\rfloor + 1 = \lfloor 55/2 \rfloor + 1 = 27 + 1 = 28$, so output shape is `(16, 128, 28, 28)`. Conv weights: $128 \times 64 \times 3 \times 3 = 73,728$. `BatchNorm2d(128)` adds learnable $\boldsymbol{\gamma}, \boldsymbol{\beta} \in \mathbb{R}^{128}$ ($256$ parameters; running mean/var are non-trainable buffers). Total trainable parameters: $73,728 + 256 = 73,984$.
+2. **Problem 3.2 (Inverted Dropout Scaling Proof):** If a layer zeroes each activation independently with probability $p \in [0, 1)$ during training ($a_j^{\text{drop}} = m_j a_j$ with $m_j \sim \text{Bernoulli}(1-p)$), why does PyTorch scale surviving activations by $\frac{1}{1-p}$ during training?
+   - *Solution:* Without scaling, $\mathbb{E}[a_j^{\text{drop}}] = (1-p)a_j$, which would require multiplying weights by $(1-p)$ at test time. Multiplying by $\frac{1}{1-p}$ during training ensures $\mathbb{E}\big[\frac{m_j}{1-p}a_j\big] = \frac{1-p}{1-p}a_j = a_j$, keeping expected activation magnitudes identical between training and inference without modifying test-time code.

@@ -1,0 +1,950 @@
+---
+title: "Machine Learning: From First Principles to Emerging AI — A Hands-On Textbook"
+subtitle: "Complete Theoretical Reference, Mathematical Proofs, From-Scratch Implementations & Exercises (Days 1 to 5)"
+author: "Amrita School of AI, Amrita Vishwa Vidyapeetham, Coiambatore"
+date: "2026-11-30"
+toc: true
+toc-depth: 4
+number-sections: true
+---
+
+## Preface: How to Read This Textbook {.unnumbered}
+
+This self-guiding textbook accompanies the six-day Faculty Development Programme **Machine Learning: From Fundamentals to Emerging AI** (30 November – 5 December 2026). Inspired by the pedagogical clarity of Aurélien Géron's *Hands-On Machine Learning*, Sebastian Raschka's *Machine Learning with PyTorch and Scikit-Learn*, and Aston Zhang et al.'s [*Dive into Deep Learning*](https://d2l.ai/), this volume is designed so that a reader with undergraduate linear algebra, multivariable calculus, and probability can move systematically from mathematical axioms to working Python code.
+
+Every chapter corresponds to one day of the five-day core curriculum (**Days 1 to 5**) and follows an eight-part textbook architecture:
+
+1. **Chapter Introduction & Motivation:** Why the paradigm exists, what failure mode of earlier methods it resolves, and how it fits into the end-to-end engineering pipeline.
+2. **Formal Definitions (`#def-`):** Rigorous mathematical definitions with explicit tensor shapes and probabilistic domains.
+3. **Theorems, Propositions & Proofs (`#thm-`, `#prp-`):** Derivations of closed-form solutions, gradients, duality conditions, variance bounds, and information-theoretic objectives.
+4. **Worked Mathematical Examples (`#exm-`):** Hand-calculated step-by-step numerical problems that verify equations before writing a single line of code.
+5. **Important Concepts in ML & AI (Callout Boxes):** Practical engineering insights—data leakage, conditioning, vanishing gradients, mode collapse, and hallucination guardrails.
+6. **From-Scratch Vectorized Python Code:** Complete, self-contained `NumPy` and `PyTorch` implementations written without black-box wrappers, paired with production [`scikit-learn`](https://scikit-learn.org/stable/datasets/sample_generators.html) and [`PyTorch`](https://docs.pytorch.org/vision/stable/datasets.html) idioms.
+7. **Chapter Key Takeaways:** High-density synthesis boxes for rapid revision before laboratory sessions.
+8. **End-of-Chapter Sample Problems & Detailed Solutions:** Analytical derivations and coding challenges with worked reference answers.
+
+---
+
+# Day 1: Foundations of Machine Learning
+
+## Chapter Introduction & The Learning Problem
+
+Machine learning replaces brittle, hand-crafted rule tables with parameterized mathematical functions $f_{\boldsymbol{\theta}}: \mathcal{X} \to \mathcal{Y}$ whose parameters $\boldsymbol{\theta}$ are inferred from observed data. Before writing a single training loop, an engineer or educator must distinguish the four nested concentric paradigms of modern artificial intelligence:
+
+- **Artificial Intelligence (AI):** Any computational system capable of goal-directed reasoning, search, planning, or perception—including symbolic logic, minimax search, and statistical learning.
+- **Machine Learning (ML):** The subset of AI where a system improves its performance $P$ on a task $T$ through statistical experience $E$ over a dataset $\mathcal{D}$.
+- **Deep Learning (DL):** Hierarchical representation learning using compositions of differentiable non-linear transformations $f(\mathbf{x}) = f^{[L]} \circ f^{[L-1]} \circ \dots \circ f^{[1]}(\mathbf{x})$ optimized end-to-end via automatic differentiation.
+- **Generative AI & Large Language Models (LLMs):** Probabilistic models trained via self-supervised objectives to approximate high-dimensional data distributions $p_{\text{data}}(\mathbf{x})$ or conditional sequence distributions $P(w_t \mid w_{<t})$.
+
+### The Four Learning Paradigms
+
+| Paradigm | Data Structure | Mathematical Objective | Canonical Examples |
+| :--- | :--- | :--- | :--- |
+| **Supervised Learning** | Paired tuples $\{(\mathbf{x}_i, y_i)\}_{i=1}^n$ | Estimate conditional expectation $\mathbb{E}[Y \mid \mathbf{X}=\mathbf{x}]$ or posterior $P(Y=c \mid \mathbf{x})$ | OLS/Ridge Regression, Logistic Regression, SVM, ResNet |
+| **Unsupervised Learning** | Unlabeled vectors $\{\mathbf{x}_i\}_{i=1}^n \subset \mathbb{R}^d$ | Discover latent manifold, cluster partition, or density $p(\mathbf{x})$ | $k$-Means, DBSCAN, PCA, Autoencoders |
+| **Self-Supervised Learning** | Unlabeled corpus with pretext mask $m(\mathbf{x})$ | Predict masked or future substructure $\mathbf{x}_{\text{masked}}$ from $\mathbf{x}_{\text{visible}}$ | Word2Vec, BERT Masked LM, GPT Next-Token Prediction |
+| **Reinforcement Learning** | Markov Decision Process $(\mathcal{S}, \mathcal{A}, P, R, \gamma)$ | Maximize expected discounted return $J(\pi) = \mathbb{E}_{\tau \sim \pi}[\sum_{t=0}^\infty \gamma^t r_t]$ | Q-Learning, PPO, RLHF for LLM alignment |
+
+### Statistical Learning Theory & Empirical Risk Minimization
+
+::: {#def-erm}
+#### Expected Risk vs. Empirical Risk
+Let $(\mathcal{X}, \mathcal{Y})$ be measurable input and output spaces equipped with an unknown joint probability distribution $P(\mathbf{x}, y)$. Given a non-negative loss function $\ell: \mathcal{Y} \times \mathcal{Y} \to [0, \infty)$ and a hypothesis class $\mathcal{H} = \{f_{\boldsymbol{\theta}} : \boldsymbol{\theta} \in \Theta\}$, the **Expected (True) Risk** of $f_{\boldsymbol{\theta}}$ is:
+
+$$R(f_{\boldsymbol{\theta}}) = \mathbb{E}_{(\mathbf{x}, y) \sim P}\big[\ell(f_{\boldsymbol{\theta}}(\mathbf{x}), y)\big] = \int_{\mathcal{X} \times \mathcal{Y}} \ell(f_{\boldsymbol{\theta}}(\mathbf{x}), y)\, dP(\mathbf{x}, y)$$
+
+Given an i.i.d. training sample $\mathcal{D} = \{(\mathbf{x}_i, y_i)\}_{i=1}^n \sim P^n$, the **Regularized Empirical Risk** is:
+
+$$\hat{R}_{\lambda}(f_{\boldsymbol{\theta}}) = \frac{1}{n} \sum_{i=1}^{n} \ell(f_{\boldsymbol{\theta}}(\mathbf{x}_i), y_i) + \lambda \Omega(\boldsymbol{\theta})$$
+
+where $\lambda \ge 0$ is the regularization hyperparameter and $\Omega(\boldsymbol{\theta})$ is a complexity penalty on the parameters.
+:::
+
+---
+
+## Python Vectorization, Exploratory Data Analysis & Leakage-Free Preprocessing
+
+### Why Vectorization Beats Python Loops
+
+In pure Python, iterating over $n = 10^6$ elements incurs dynamic type-checking and pointer dereferencing on every iteration. `NumPy` stores arrays as contiguous C/Fortran memory buffers (`float64` or `float32`) and dispatches arithmetic to SIMD-vectorized BLAS/LAPACK routines (such as `dgemm` for matrix multiplication $\mathbf{C} = \alpha \mathbf{A}\mathbf{B} + \beta \mathbf{C}$).
+
+### Handling Missing Data, Outliers & Feature Scaling
+
+1. **Missing Value Imputation:** Under Missing At Random (MAR), symmetric numerical distributions are imputed with the training mean $\bar{x}_j$, whereas skewed distributions (such as income or medical charges in [Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)) require the **training median** $\text{med}(x_j)$ to resist extreme tail pull.
+2. **Outlier Detection:**
+   - **Parametric ($Z$-score):** Flag observations with $|z_{ij}| = \frac{|x_{ij} - \mu_j|}{\sigma_j} > 3.0$.
+   - **Non-Parametric (Tukey IQR):** Given quartiles $Q_1$ (25th percentile) and $Q_3$ (75th percentile), let $\text{IQR} = Q_3 - Q_1$; flag values outside $[Q_1 - 1.5\,\text{IQR},\; Q_3 + 1.5\,\text{IQR}]$.
+3. **Feature Scaling Transformations:**
+   - **Standardization ($Z$-score):** $\tilde{x}_{ij} = \frac{x_{ij} - \mu_j}{\sigma_j}$ (zero mean, unit variance; required for PCA, SVM, and regularized linear models).
+   - **Min-Max Scaling:** $\tilde{x}_{ij} = \frac{x_{ij} - x_{j,\min}}{x_{j,\max} - x_{j,\min}} \in [0, 1]$ (sensitive to outliers; used for bounded pixel intensities).
+   - **Robust Scaling:** $\tilde{x}_{ij} = \frac{x_{ij} - \text{med}(x_j)}{\text{IQR}(x_j)}$ (outlier-resistant).
+
+::: {.callout-warning}
+#### Important Concept in ML & AI: The Golden Rule Against Data Leakage
+Never call `.fit()` or `.fit_transform()` of any imputer, scaler, encoder, or feature selector on the full dataset $\mathbf{X}$ before splitting into $\mathbf{X}_{\text{train}}$, $\mathbf{X}_{\text{val}}$, and $\mathbf{X}_{\text{test}}$. Computing $\mu_j$ or $\sigma_j$ across test rows leaks test-distribution moments into the training pipeline, producing artificially inflated validation metrics that collapse in production. Always fit transformers strictly on $\mathbf{X}_{\text{train}}$ and apply `.transform()` to $\mathbf{X}_{\text{val}}$ and $\mathbf{X}_{\text{test}}$.
+:::
+
+---
+
+## Linear Regression, Normal Equations & Gradient Conditioning
+
+::: {#def-linear-model}
+#### Gaussian Linear Regression Model
+Let $\mathbf{X} \in \mathbb{R}^{n \times (d+1)}$ be the design matrix (with a leading column of ones for the intercept $w_0$) and $\mathbf{y} \in \mathbb{R}^n$ be the continuous target vector. The classical linear model assumes:
+
+$$\mathbf{y} = \mathbf{X}\mathbf{w} + \boldsymbol{\varepsilon}, \qquad \boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \sigma^2 \mathbf{I}_n)$$
+:::
+
+::: {#thm-normal-eq}
+#### Equivalence of Gaussian MLE, Ordinary Least Squares, and Ridge Normal Equations
+Under @def-linear-model:
+1. Maximizing the log-likelihood $\ell(\mathbf{w}) = \log p(\mathbf{y} \mid \mathbf{X}, \mathbf{w}, \sigma^2)$ is equivalent to minimizing the Ordinary Least Squares (OLS) objective $\mathcal{L}_{\text{OLS}}(\mathbf{w}) = \frac{1}{2n}\|\mathbf{X}\mathbf{w} - \mathbf{y}\|_2^2$.
+2. Placing an isotropic Gaussian prior $\mathbf{w} \sim \mathcal{N}(\mathbf{0}, \tau^2 \mathbf{I})$ and computing the Maximum A Posteriori (MAP) estimate yields Ridge Regression with $\lambda = \frac{\sigma^2}{n\tau^2}$, whose unique global minimizer for any $\lambda > 0$ is:
+
+$$\mathbf{w}^*_{\text{Ridge}} = \left(\mathbf{X}^\top \mathbf{X} + n\lambda \mathbf{I}\right)^{-1} \mathbf{X}^\top \mathbf{y}$$
+:::
+
+*Proof.* Under $\mathbf{y} \mid \mathbf{X}, \mathbf{w} \sim \mathcal{N}(\mathbf{X}\mathbf{w}, \sigma^2 \mathbf{I}_n)$, the log-likelihood is:
+
+$$\log p(\mathbf{y} \mid \mathbf{X}, \mathbf{w}) = -\frac{n}{2}\log(2\pi\sigma^2) - \frac{1}{2\sigma^2}\|\mathbf{y} - \mathbf{X}\mathbf{w}\|_2^2$$
+
+Maximizing with respect to $\mathbf{w}$ minimizes $\frac{1}{2n}\|\mathbf{X}\mathbf{w} - \mathbf{y}\|_2^2$. Adding the Ridge penalty $\frac{\lambda}{2}\|\mathbf{w}\|_2^2$ gives:
+
+$$\mathcal{L}_{\text{Ridge}}(\mathbf{w}) = \frac{1}{2n}\left(\mathbf{w}^\top \mathbf{X}^\top \mathbf{X}\mathbf{w} - 2\mathbf{y}^\top \mathbf{X}\mathbf{w} + \mathbf{y}^\top \mathbf{y}\right) + \frac{\lambda}{2}\mathbf{w}^\top \mathbf{w}$$
+
+Using the matrix calculus identities $\nabla_{\mathbf{w}}(\mathbf{w}^\top \mathbf{A}\mathbf{w}) = 2\mathbf{A}\mathbf{w}$ (for symmetric $\mathbf{A}$) and $\nabla_{\mathbf{w}}(\mathbf{b}^\top \mathbf{w}) = \mathbf{b}$:
+
+$$\nabla_{\mathbf{w}}\mathcal{L}_{\text{Ridge}}(\mathbf{w}) = \frac{1}{n}\left(\mathbf{X}^\top \mathbf{X}\mathbf{w} - \mathbf{X}^\top \mathbf{y}\right) + \lambda\mathbf{w} = \mathbf{0} \implies \left(\mathbf{X}^\top \mathbf{X} + n\lambda \mathbf{I}\right)\mathbf{w}^* = \mathbf{X}^\top \mathbf{y}$$
+
+Because $\mathbf{X}^\top \mathbf{X}$ is positive semi-definite ($\mathbf{v}^\top \mathbf{X}^\top \mathbf{X}\mathbf{v} = \|\mathbf{X}\mathbf{v}\|_2^2 \ge 0$), its eigenvalues satisfy $\mu_j \ge 0$. Adding $n\lambda \mathbf{I}$ shifts every eigenvalue to $\mu_j + n\lambda > 0$, making $\mathbf{X}^\top \mathbf{X} + n\lambda \mathbf{I}$ strictly positive definite and invertible even when $\text{rank}(\mathbf{X}) < d+1$. $\blacksquare$
+
+### Gradient Descent Convergence & The Hessian Condition Number
+
+When $d > 10^4$, inverting $\mathbf{X}^\top \mathbf{X}$ costs $\mathcal{O}(d^3)$ operations. Instead, we iterate **Batch Gradient Descent**:
+
+$$\mathbf{w}^{(t+1)} = \mathbf{w}^{(t)} - \eta \nabla_{\mathbf{w}}\mathcal{L}(\mathbf{w}^{(t)}) = \mathbf{w}^{(t)} - \frac{\eta}{n}\mathbf{X}^\top\big(\mathbf{X}\mathbf{w}^{(t)} - \mathbf{y}\big)$$
+
+The Hessian of $\mathcal{L}_{\text{OLS}}$ is $\mathbf{H} = \frac{1}{n}\mathbf{X}^\top \mathbf{X}$. For gradient descent to converge, the step size must satisfy $0 < \eta < \frac{2}{\lambda_{\max}(\mathbf{H})}$, and the contraction rate per step is governed by the **condition number** $\kappa(\mathbf{H}) = \frac{\lambda_{\max}(\mathbf{H})}{\lambda_{\min}(\mathbf{H})}$. When features have wildly different scales (e.g., age in $[20, 80]$ vs. annual salary in $[2\times 10^5, 5\times 10^6]$), $\kappa(\mathbf{H}) \gg 10^6$, creating narrow canyon contours where gradient descent zig-zags slowly. Standardizing features brings $\kappa(\mathbf{H})$ close to $1$.
+
+::: {#exm-ols-hand}
+#### Worked Example: 1 Step of Vectorized Gradient Descent vs. Exact Normal Equation
+Suppose we have $n=3$ points $(x_1, y_1)=(1, 2)$, $(x_2, y_2)=(2, 3)$, $(x_3, y_3)=(3, 5)$ with design matrix $\mathbf{X} = \begin{bmatrix} 1 & 1 \\ 1 & 2 \\ 1 & 3 \end{bmatrix}$ and $\mathbf{y} = \begin{bmatrix} 2 \\ 3 \\ 5 \end{bmatrix}$.
+
+1. **Exact OLS Solution:**
+   $$\mathbf{X}^\top \mathbf{X} = \begin{bmatrix} 3 & 6 \\ 6 & 14 \end{bmatrix}, \quad (\mathbf{X}^\top \mathbf{X})^{-1} = \frac{1}{42 - 36}\begin{bmatrix} 14 & -6 \\ -6 & 3 \end{bmatrix} = \begin{bmatrix} 7/3 & -1 \\ -1 & 1/2 \end{bmatrix}, \quad \mathbf{X}^\top \mathbf{y} = \begin{bmatrix} 10 \\ 23 \end{bmatrix}$$
+   $$\mathbf{w}^* = \begin{bmatrix} 7/3 & -1 \\ -1 & 1/2 \end{bmatrix}\begin{bmatrix} 10 \\ 23 \end{bmatrix} = \begin{bmatrix} 1/3 \\ 3/2 \end{bmatrix} \approx \begin{bmatrix} 0.333 \\ 1.500 \end{bmatrix}$$
+
+2. **One Gradient Descent Step from $\mathbf{w}^{(0)} = [0, 0]^\top$ with $\eta = 0.1$:**
+   $$\nabla_{\mathbf{w}}\mathcal{L}(\mathbf{w}^{(0)}) = -\frac{1}{3}\mathbf{X}^\top \mathbf{y} = \begin{bmatrix} -10/3 \\ -23/3 \end{bmatrix} \implies \mathbf{w}^{(1)} = \begin{bmatrix} 0 \\ 0 \end{bmatrix} - 0.1 \begin{bmatrix} -3.333 \\ -7.667 \end{bmatrix} = \begin{bmatrix} 0.333 \\ 0.767 \end{bmatrix}$$
+:::
+
+---
+
+## Core Classification Algorithms
+
+### Logistic Regression & Bernoulli Cross-Entropy
+
+For binary classification $y_i \in \{0, 1\}$, we pass the linear logit $z_i = \mathbf{x}_i^\top \mathbf{w} + b$ through the **logistic sigmoid** $\sigma(z) = \frac{1}{1 + e^{-z}}$, whose derivative satisfies the self-referential identity:
+
+$$\sigma'(z) = \frac{e^{-z}}{(1+e^{-z})^2} = \sigma(z)\big(1 - \sigma(z)\big)$$
+
+::: {#prp-bce-grad}
+#### Gradient of Binary Cross-Entropy Loss
+Given $\hat{p}_i = \sigma(\mathbf{x}_i^\top \mathbf{w} + b)$, the negative log-likelihood of $y_i \sim \text{Bernoulli}(\hat{p}_i)$ divided by $n$ is the Binary Cross-Entropy (BCE) loss:
+
+$$\mathcal{L}_{\text{BCE}}(\mathbf{w}, b) = -\frac{1}{n}\sum_{i=1}^n \big[y_i \log \hat{p}_i + (1-y_i)\log(1-\hat{p}_i)\big]$$
+
+Its gradient with respect to $\mathbf{w}$ takes the identical functional form as linear regression residuals:
+
+$$\nabla_{\mathbf{w}}\mathcal{L}_{\text{BCE}} = \frac{1}{n}\mathbf{X}^\top (\hat{\mathbf{p}} - \mathbf{y})$$
+:::
+
+*Proof.* By the chain rule on sample $i$, $\frac{\partial \ell_i}{\partial \hat{p}_i} = -\frac{y_i}{\hat{p}_i} + \frac{1-y_i}{1-\hat{p}_i} = \frac{\hat{p}_i - y_i}{\hat{p}_i(1-\hat{p}_i)}$. Multiplying by $\frac{\partial \hat{p}_i}{\partial z_i} = \hat{p}_i(1-\hat{p}_i)$ cancels the denominator exactly, leaving $\frac{\partial \ell_i}{\partial z_i} = \hat{p}_i - y_i$. Multiplying by $\nabla_{\mathbf{w}}z_i = \mathbf{x}_i$ and averaging over $n$ yields $\frac{1}{n}\mathbf{X}^\top(\hat{\mathbf{p}} - \mathbf{y})$. $\blacksquare$
+
+### $k$-Nearest Neighbors ($k$-NN) & The Curse of Dimensionality
+
+Given a query point $\mathbf{x}_q \in \mathbb{R}^d$, $k$-NN finds the index set $\mathcal{N}_k(\mathbf{x}_q)$ of the $k$ closest training points under the Minkowski $L_p$ metric $d_p(\mathbf{x}, \mathbf{x}') = \left(\sum_{j=1}^d |x_j - x'_j|^p\right)^{1/p}$ and predicts via majority vote $\hat{y} = \arg\max_{c} \sum_{i \in \mathcal{N}_k(\mathbf{x}_q)} \mathbb{I}[y_i = c]$.
+
+Why does $k$-NN degrade in high dimensions ($d > 50$)? In the unit hypercube $[0, 1]^d$, to capture a small fraction $r \in (0, 1)$ of the data volume inside a sub-hypercube, the required side length along each coordinate axis is $\ell = r^{1/d}$. For $r = 0.01$ and $d = 100$, $\ell = 0.01^{0.01} \approx 0.955$—meaning a "local" neighborhood must span $95.5\%$ of the range of every feature, destroying locality.
+
+### Decision Trees: Shannon Entropy vs. Gini Impurity
+
+At node $m$ containing $N_m$ samples with empirical class proportions $p_{mc} = \frac{1}{N_m}\sum_{i \in \mathcal{R}_m} \mathbb{I}[y_i = c]$ across $C$ classes, impurity is measured by:
+
+$$H(\mathcal{R}_m) = -\sum_{c=1}^{C} p_{mc} \log_2 p_{mc} \quad \text{(Shannon Entropy)}, \qquad G(\mathcal{R}_m) = \sum_{c=1}^{C} p_{mc}(1 - p_{mc}) = 1 - \sum_{c=1}^{C} p_{mc}^2 \quad \text{(Gini Impurity)}$$
+
+Note that using the first-order Taylor approximation $\ln(p_{mc}) \approx p_{mc} - 1$ around $p_{mc}=1$, Shannon entropy is directly approximated by Gini impurity.
+
+::: {#exm-gini-split}
+#### Worked Example: Computing Gini Information Gain for a Binary Split
+Suppose a root node has $N=10$ samples ($6$ Positive, $4$ Negative).
+1. **Root Gini:** $G(\text{Root}) = 1 - \left((0.6)^2 + (0.4)^2\right) = 1 - (0.36 + 0.16) = 0.48$.
+2. **Candidate Split $x_1 \le 2.5$:** Sends $5$ samples to Left ($4$ Pos, $1$ Neg) and $5$ samples to Right ($2$ Pos, $3$ Neg).
+   - $G(\text{Left}) = 1 - (0.8^2 + 0.2^2) = 1 - 0.68 = 0.32$.
+   - $G(\text{Right}) = 1 - (0.4^2 + 0.6^2) = 0.48$.
+3. **Weighted Child Impurity & Gain:**
+   $$G_{\text{split}} = \frac{5}{10}(0.32) + \frac{5}{10}(0.48) = 0.40 \implies \Delta G = 0.48 - 0.40 = 0.08$$
+:::
+
+---
+
+## Bias-Variance Trade-Off, Regularization & Evaluation Metrics
+
+::: {#thm-bias-variance}
+#### Bias-Variance Decomposition of Mean Squared Error
+Assume $y = f(\mathbf{x}) + \varepsilon$ where $\mathbb{E}[\varepsilon]=0$ and $\text{Var}(\varepsilon)=\sigma^2$. For any estimator $\hat{f}_{\mathcal{D}}(\mathbf{x})$ trained on random sample $\mathcal{D} \sim P^n$, the expected out-of-sample squared error at $\mathbf{x}$ decomposes into three non-negative terms:
+
+$$\mathbb{E}_{\mathcal{D}, \varepsilon}\Big[\big(y - \hat{f}_{\mathcal{D}}(\mathbf{x})\big)^2\Big] = \underbrace{\Big(\mathbb{E}_{\mathcal{D}}[\hat{f}_{\mathcal{D}}(\mathbf{x})] - f(\mathbf{x})\Big)^2}_{\text{Bias}^2(\hat{f}(\mathbf{x}))} + \underbrace{\mathbb{E}_{\mathcal{D}}\Big[\big(\hat{f}_{\mathcal{D}}(\mathbf{x}) - \mathbb{E}_{\mathcal{D}}[\hat{f}_{\mathcal{D}}(\mathbf{x})]\big)^2\Big]}_{\text{Variance}(\hat{f}(\mathbf{x}))} + \underbrace{\sigma^2}_{\text{Irreducible Noise}}$$
+:::
+
+*Proof.* Write $y - \hat{f} = (y - f) + (f - \bar{f}) + (\bar{f} - \hat{f})$ where $\bar{f} = \mathbb{E}_{\mathcal{D}}[\hat{f}_{\mathcal{D}}(\mathbf{x})]$. Squaring and taking expectation over $\mathcal{D}$ and $\varepsilon$, all cross-terms vanish because $\mathbb{E}[\varepsilon] = 0$ (independent of $\mathcal{D}$) and $\mathbb{E}_{\mathcal{D}}[\bar{f} - \hat{f}] = \bar{f} - \bar{f} = 0$, leaving $\sigma^2 + (f - \bar{f})^2 + \mathbb{E}_{\mathcal{D}}[(\hat{f} - \bar{f})^2]$. $\blacksquare$
+
+### From-Scratch Python Implementation: Ridge Regression, Decision Stump & Imbalance Metrics
+
+```python
+import numpy as np
+
+class ScratchRidgeRegression:
+    """Closed-form Normal Equation and Batch Gradient Descent for L2-regularized Linear Regression."""
+    def __init__(self, reg_lambda: float = 0.1, lr: float = 0.05, epochs: int = 300):
+        self.reg_lambda = reg_lambda
+        self.lr = lr
+        self.epochs = epochs
+        self.w = None
+        self.b = 0.0
+
+    def fit_closed_form(self, X: np.ndarray, y: np.ndarray):
+        n, d = X.shape
+        X_aug = np.c_[np.ones(n), X]
+        reg_eye = np.eye(d + 1) * (n * self.reg_lambda)
+        reg_eye[0, 0] = 0.0  # Do not regularize intercept b
+        theta = np.linalg.solve(X_aug.T @ X_aug + reg_eye, X_aug.T @ y)
+        self.b, self.w = float(theta[0]), theta[1:]
+        return self
+
+    def fit_gd(self, X: np.ndarray, y: np.ndarray):
+        n, d = X.shape
+        self.w = np.zeros(d)
+        self.b = 0.0
+        for _ in range(self.epochs):
+            err = (X @ self.w + self.b) - y
+            dw = (1.0 / n) * (X.T @ err) + self.reg_lambda * self.w
+            db = float(np.mean(err))
+            self.w -= self.lr * dw
+            self.b -= self.lr * db
+        return self
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return X @ self.w + self.b
+
+def binary_classification_report_scratch(y_true: np.ndarray, y_prob: np.ndarray, threshold: float = 0.5):
+    y_pred = (y_prob >= threshold).astype(int)
+    tp = int(np.sum((y_true == 1) & (y_pred == 1)))
+    fp = int(np.sum((y_true == 0) & (y_pred == 1)))
+    tn = int(np.sum((y_true == 0) & (y_pred == 0)))
+    fn = int(np.sum((y_true == 1) & (y_pred == 0)))
+    precision = tp / max(1, tp + fp)
+    recall = tp / max(1, tp + fn)
+    f1 = (2 * precision * recall) / max(1e-12, precision + recall)
+    return {"TP": tp, "FP": fp, "TN": tn, "FN": fn, "Precision": round(precision, 4), "Recall": round(recall, 4), "F1": round(f1, 4)}
+
+# Verification on synthetic data
+rng = np.random.default_rng(42)
+X_syn = rng.normal(size=(200, 3))
+true_w = np.array([2.5, -1.2, 0.8])
+y_syn = 1.5 + X_syn @ true_w + rng.normal(scale=0.2, size=200)
+
+m_cf = ScratchRidgeRegression(reg_lambda=0.05).fit_closed_form(X_syn, y_syn)
+m_gd = ScratchRidgeRegression(reg_lambda=0.05, lr=0.1, epochs=400).fit_gd(X_syn, y_syn)
+print("Closed-form weights :", np.round(m_cf.w, 4), "Intercept:", round(m_cf.b, 4))
+print("Grad-Descent weights:", np.round(m_gd.w, 4), "Intercept:", round(m_gd.b, 4))
+```
+
+::: {.callout-tip}
+#### Chapter 1 Key Takeaways
+1. **Regularization as Spectral Conditioning:** Ridge ($L_2$) adds $n\lambda$ to every eigenvalue of $\mathbf{X}^\top \mathbf{X}$, shrinking correlated weights smoothly; Lasso ($L_1$) imposes diamond-shaped $\ell_1$-ball level sets whose corners lie on coordinate axes, driving uninformative weights to exact zero.
+2. **Cross-Entropy Cancels Sigmoid Saturation:** Never use Mean Squared Error with a sigmoid output layer for classification—its gradient $\frac{\partial \mathcal{L}}{\partial z} = (\hat{p}-y)\hat{p}(1-\hat{p})$ vanishes when $\hat{p} \in \{0, 1\}$ even if the prediction is completely wrong. Binary Cross-Entropy divides out $\hat{p}(1-\hat{p})$, yielding a linear error signal $\hat{p}-y$.
+3. **Imbalanced Evaluation:** When the positive class represents $<10\%$ of data, a dummy classifier predicting all $0$s achieves $>90\%$ accuracy and high ROC-AUC (due to large $\text{TN}$). Always track **PR-AUC** (`average_precision_score`), **F1**, and class-weighted losses.
+:::
+
+### Day 1 Sample Problems & Worked Solutions
+
+1. **Problem 1.1 (Subgradient of Lasso Regression):** Derive the coordinate-wise soft-thresholding condition for 1D Lasso $\min_w \frac{1}{2n}\sum_{i=1}^n (x_i w - y_i)^2 + \lambda |w|$ assuming normalized feature $\frac{1}{n}\sum_{i=1}^n x_i^2 = 1$.
+   - *Solution:* Let $\rho = \frac{1}{n}\sum_{i=1}^n x_i y_i$ be the OLS correlation. The subdifferential of $\mathcal{L}(w)$ is $\partial \mathcal{L}(w) = w - \rho + \lambda \cdot \text{sign}(w)$ for $w \ne 0$, and $[-\rho - \lambda, -\rho + \lambda]$ at $w = 0$. Setting $0 \in \partial \mathcal{L}(w)$ yields the **Soft-Thresholding Operator** $w^* = S_\lambda(\rho) = \text{sign}(\rho)\max(0, |\rho| - \lambda)$. Thus any feature with $|\rho| \le \lambda$ is zeroed out exactly.
+2. **Problem 1.2 (SMOTE Geometry):** Explain mathematically how Synthetic Minority Over-sampling Technique (SMOTE) generates synthetic minority points and why applying SMOTE *before* `k`-fold splitting causes severe validation leakage.
+   - *Solution:* For a minority sample $\mathbf{x}_i$, SMOTE selects one of its $k$ minority nearest neighbors $\mathbf{x}_{zi}$ at random and interpolates $\mathbf{x}_{\text{new}} = \mathbf{x}_i + u(\mathbf{x}_{zi} - \mathbf{x}_i)$ with $u \sim \text{Uniform}(0, 1)$. If run before splitting, convex combinations of validation points appear in the training fold, placing near-duplicate twins across train and validation splits.
+
+---
+
+# Day 2: Advanced Machine Learning — Ensembles, SVMs, Pipelines & Unsupervised Discovery
+
+## Chapter Introduction & Tabular Data Dominance
+
+While deep neural networks dominate raw perceptual modalities (vision, audio, natural language), classical advanced methods—specifically **Gradient Boosted Decision Trees (XGBoost, LightGBM)**, **Random Forests**, and **Kernel SVMs** wrapped inside leakage-free **Pipelines**—remain the highest-performing paradigm on structured tabular datasets. In Chapter 2, we prove why combining weak learners crushes variance and bias, derive the dual Lagrangian of Support Vector Machines, formalize Shapley additive explanations (SHAP), and derive Principal Component Analysis (PCA) via Singular Value Decomposition.
+
+---
+
+## Ensemble Learning: Bagging, Random Forests & Gradient Boosting
+
+::: {#thm-bagging-var}
+#### Variance of Correlated Ensemble Averages (Random Forest Principle)
+Let $T_1(\mathbf{x}), \dots, T_B(\mathbf{x})$ be $B$ identically distributed base estimators (such as bootstrap decision trees), each with variance $\text{Var}(T_b(\mathbf{x})) = \sigma^2$ and pairwise correlation $\text{Corr}(T_b(\mathbf{x}), T_{b'}(\mathbf{x})) = \rho \in [0, 1]$ for $b \ne b'$. Then the ensemble average $\bar{T}(\mathbf{x}) = \frac{1}{B}\sum_{b=1}^B T_b(\mathbf{x})$ has variance:
+
+$$\text{Var}\big(\bar{T}(\mathbf{x})\big) = \rho \sigma^2 + \frac{1 - \rho}{B}\sigma^2$$
+:::
+
+*Proof.* By bilinearity of covariance:
+
+$$\text{Var}\!\left(\frac{1}{B}\sum_{b=1}^B T_b\right) = \frac{1}{B^2}\left(\sum_{b=1}^B \text{Var}(T_b) + \sum_{b \ne b'} \text{Cov}(T_b, T_{b'})\right) = \frac{1}{B^2}\Big(B\sigma^2 + B(B-1)\rho\sigma^2\Big) = \frac{1}{B}\sigma^2 + \frac{B-1}{B}\rho\sigma^2 = \rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$$
+
+As $B \to \infty$, the second term vanishes, leaving the irreducible floor $\rho\sigma^2$. Standard Bagging trees still share strong correlation $\rho$ because every bootstrap tree splits on the same dominant top-level features. **Random Forests** break this correlation by restricting each split to a random subset of $m \approx \sqrt{d}$ features, reducing $\rho$ and driving down $\text{Var}(\bar{T})$. $\blacksquare$
+
+### Boosting: From AdaBoost Exponential Loss to Second-Order XGBoost
+
+::: {#thm-xgboost-leaf}
+#### Second-Order Taylor Objective and Optimal Leaf Weights in XGBoost
+Given an additive ensemble $\hat{y}_i^{(t)} = \hat{y}_i^{(t-1)} + f_t(\mathbf{x}_i)$ where tree $f_t$ maps each sample $\mathbf{x}_i$ to one of $J$ leaves with leaf weight $w_j$ ($i \in I_j$), let $g_i = \partial_{\hat{y}^{(t-1)}} \ell(y_i, \hat{y}_i^{(t-1)})$ and $h_i = \partial^2_{\hat{y}^{(t-1)}} \ell(y_i, \hat{y}_i^{(t-1)})$ be the first and second derivatives of the loss. With tree complexity penalty $\Omega(f_t) = \gamma J + \frac{\lambda}{2}\sum_{j=1}^J w_j^2$, the second-order Taylor approximation of the step-$t$ objective yields optimal leaf weights $w_j^*$ and split scoring objective $\tilde{\mathcal{L}}^{(t)}$:
+
+$$w_j^* = -\frac{\sum_{i \in I_j} g_i}{\sum_{i \in I_j} h_i + \lambda}, \qquad \tilde{\mathcal{L}}^{(t)} = -\frac{1}{2}\sum_{j=1}^{J} \frac{\left(\sum_{i \in I_j} g_i\right)^2}{\sum_{i \in I_j} h_i + \lambda} + \gamma J$$
+:::
+
+*Proof.* Expanding $\mathcal{L}^{(t)} = \sum_{i=1}^n \ell(y_i, \hat{y}_i^{(t-1)} + f_t(\mathbf{x}_i)) + \Omega(f_t)$ to second order and dropping constants independent of $f_t$:
+
+$$\tilde{\mathcal{L}}^{(t)} = \sum_{i=1}^n \left[g_i f_t(\mathbf{x}_i) + \frac{1}{2}h_i f_t(\mathbf{x}_i)^2\right] + \gamma J + \frac{\lambda}{2}\sum_{j=1}^J w_j^2 = \sum_{j=1}^J \left[\left(\sum_{i \in I_j} g_i\right)w_j + \frac{1}{2}\left(\sum_{i \in I_j} h_i + \lambda\right)w_j^2\right] + \gamma J$$
+
+Each leaf $j$ is an independent 1D quadratic in $w_j$. Differentiating with respect to $w_j$ and setting to zero gives $w_j^* = -\frac{G_j}{H_j + \lambda}$ (where $G_j = \sum_{i \in I_j} g_i$ and $H_j = \sum_{i \in I_j} h_i$). Substituting $w_j^*$ back yields the minimum leaf energy $-\frac{1}{2}\frac{G_j^2}{H_j + \lambda}$. $\blacksquare$
+
+---
+
+## Support Vector Machines (SVM), Lagrangian Duality & Mercer Kernels
+
+::: {#def-svm-primal}
+#### Soft-Margin SVM Primal & Hinge Loss Equivalence
+Given binary labels $y_i \in \{-1, +1\}$, the soft-margin SVM solves the convex quadratic program:
+
+$$\min_{\mathbf{w}, b, \boldsymbol{\xi}} \frac{1}{2}\|\mathbf{w}\|_2^2 + C\sum_{i=1}^{n} \xi_i \quad \text{subject to} \quad y_i(\mathbf{w}^\top \mathbf{x}_i + b) \ge 1 - \xi_i, \;\; \xi_i \ge 0$$
+
+Since at optimum $\xi_i = \max\big(0, 1 - y_i(\mathbf{w}^\top \mathbf{x}_i + b)\big)$, this is identical to unconstrained minimization of **Hinge Loss** plus $L_2$ regularization:
+
+$$\min_{\mathbf{w}, b} \frac{1}{2}\|\mathbf{w}\|_2^2 + C\sum_{i=1}^{n} \max\big(0,\, 1 - y_i(\mathbf{w}^\top \mathbf{x}_i + b)\big)$$
+:::
+
+Introducing Karush-Kuhn-Tucker (KKT) multipliers $\alpha_i \in [0, C]$, stationarity $\nabla_{\mathbf{w}}\mathcal{L}_P = \mathbf{0}$ yields the **Representer expansion** $\mathbf{w}^* = \sum_{i=1}^n \alpha_i y_i \mathbf{x}_i$, where by complementary slackness $\alpha_i > 0$ **only** for points on or inside the margin ($y_i(\mathbf{w}^\top \mathbf{x}_i + b) \le 1$), called **Support Vectors**. Replacing inner products $\langle \mathbf{x}_i, \mathbf{x}_j \rangle$ with a positive semi-definite Mercer kernel $K(\mathbf{x}_i, \mathbf{x}_j) = \langle \phi(\mathbf{x}_i), \phi(\mathbf{x}_j) \rangle$ yields the non-linear decision function:
+
+$$f(\mathbf{x}) = \text{sign}\!\left(\sum_{i \in \mathcal{SV}} \alpha_i y_i K(\mathbf{x}_i, \mathbf{x}) + b\right)$$
+
+---
+
+## Model Tuning, Pipelines & Game-Theoretic Interpretability (SHAP)
+
+- **Hyperparameter Optimization:** Grid Search scales exponentially as $\mathcal{O}(G^M)$ for $M$ hyperparameters; Random Search samples uniformly and explores marginal dimensions far more efficiently; **Bayesian Optimization (Optuna TPE)** models $p(x \mid y < y^*)$ vs. $p(x \mid y \ge y^*)$ to maximize Expected Improvement.
+- **SHAP (SHapley Additive exPlanations):** Grounded in cooperative game theory, the Shapley value $\phi_j(f, \mathbf{x})$ attributes the shift from baseline expectation $\mathbb{E}[f(\mathbf{X})]$ to prediction $f(\mathbf{x})$ across features $F = \{1, \dots, d\}$:
+
+$$\phi_j(f, \mathbf{x}) = \sum_{S \subseteq F \setminus \{j\}} \frac{|S|!\,(|F| - |S| - 1)!}{|F|!} \Big[ f_{S \cup \{j\}}(\mathbf{x}_{S \cup \{j\}}) - f_S(\mathbf{x}_S) \Big]$$
+
+SHAP is the **unique** attribution method satisfying Local Accuracy ($\sum_{j=1}^d \phi_j = f(\mathbf{x}) - \mathbb{E}[f(\mathbf{X})]$), Missingness, and Consistency.
+
+---
+
+## Unsupervised Learning: $k$-Means, DBSCAN & PCA via SVD
+
+::: {#thm-pca-eckart}
+#### PCA Optimality via Spectral & Singular Value Decomposition
+Let $\tilde{\mathbf{X}} \in \mathbb{R}^{n \times d}$ be a mean-centered data matrix with singular value decomposition $\tilde{\mathbf{X}} = \mathbf{U}\mathbf{\Sigma}\mathbf{V}^\top$, where $\mathbf{\Sigma} = \text{diag}(\sigma_1, \dots, \sigma_d)$ with $\sigma_1 \ge \sigma_2 \ge \dots \ge \sigma_d \ge 0$, and sample covariance matrix $\mathbf{S} = \frac{1}{n-1}\tilde{\mathbf{X}}^\top \tilde{\mathbf{X}} = \mathbf{V}\left(\frac{\mathbf{\Sigma}^2}{n-1}\right)\mathbf{V}^\top$. Then for any target dimension $k < d$, the orthonormal matrix $\mathbf{W}_k \in \mathbb{R}^{d \times k}$ ($\mathbf{W}_k^\top \mathbf{W}_k = \mathbf{I}_k$) that simultaneously:
+1. **Maximizes projected variance** $\text{Tr}(\mathbf{W}_k^\top \mathbf{S} \mathbf{W}_k)$, and
+2. **Minimizes Frobenius reconstruction error** $\|\tilde{\mathbf{X}} - \tilde{\mathbf{X}}\mathbf{W}_k \mathbf{W}_k^\top\|_F^2$
+
+is given by the first $k$ right singular vectors $\mathbf{W}_k^* = \mathbf{V}_k = [\mathbf{v}_1, \dots, \mathbf{v}_k]$, with minimum reconstruction error $\sum_{j=k+1}^d \sigma_j^2$.
+:::
+
+*Proof.* Using $\|\mathbf{A}\|_F^2 = \text{Tr}(\mathbf{A}^\top \mathbf{A})$ and $\mathbf{W}_k^\top \mathbf{W}_k = \mathbf{I}_k$:
+
+$$\|\tilde{\mathbf{X}} - \tilde{\mathbf{X}}\mathbf{W}_k \mathbf{W}_k^\top\|_F^2 = \text{Tr}(\tilde{\mathbf{X}}^\top \tilde{\mathbf{X}}) - 2\text{Tr}(\mathbf{W}_k^\top \tilde{\mathbf{X}}^\top \tilde{\mathbf{X}}\mathbf{W}_k) + \text{Tr}(\mathbf{W}_k^\top \tilde{\mathbf{X}}^\top \tilde{\mathbf{X}}\mathbf{W}_k \mathbf{W}_k^\top \mathbf{W}_k) = (n-1)\text{Tr}(\mathbf{S}) - (n-1)\text{Tr}(\mathbf{W}_k^\top \mathbf{S} \mathbf{W}_k)$$
+
+Thus minimizing reconstruction error is identical to maximizing projected variance $\text{Tr}(\mathbf{W}_k^\top \mathbf{S} \mathbf{W}_k)$, which by Ky Fan's eigenvalue trace theorem is maximized by the top-$k$ eigenvectors $\mathbf{V}_k$ of $\mathbf{S}$, achieving variance $\sum_{j=1}^k \lambda_j = \frac{1}{n-1}\sum_{j=1}^k \sigma_j^2$. $\blacksquare$
+
+::: {#exm-pca-2x2}
+#### Worked Example: Hand-Calculating PCA Eigenpairs of a $2\times 2$ Covariance Matrix
+Suppose a centered 2D dataset has covariance matrix $\mathbf{S} = \begin{bmatrix} 5 & 2 \\ 2 & 2 \end{bmatrix}$.
+1. **Characteristic Polynomial:** $\det(\mathbf{S} - \lambda \mathbf{I}) = (5-\lambda)(2-\lambda) - 4 = \lambda^2 - 7\lambda + 6 = (\lambda - 6)(\lambda - 1) = 0$.
+   Thus $\lambda_1 = 6$ and $\lambda_2 = 1$. Total variance is $\text{Tr}(\mathbf{S}) = 5 + 2 = 7 = \lambda_1 + \lambda_2$.
+2. **Explained Variance Ratio of PC1:** $\frac{\lambda_1}{\lambda_1 + \lambda_2} = \frac{6}{7} \approx 85.71\%$.
+3. **First Principal Direction $\mathbf{v}_1$ (for $\lambda_1 = 6$):**
+   $$\begin{bmatrix} 5-6 & 2 \\ 2 & 2-6 \end{bmatrix}\begin{bmatrix} v_{11} \\ v_{12} \end{bmatrix} = \begin{bmatrix} -1 & 2 \\ 2 & -4 \end{bmatrix}\begin{bmatrix} v_{11} \\ v_{12} \end{bmatrix} = \mathbf{0} \implies v_{11} = 2v_{12} \implies \mathbf{v}_1 = \frac{1}{\sqrt{5}}\begin{bmatrix} 2 \\ 1 \end{bmatrix}$$
+:::
+
+### From-Scratch Python Implementation: Linear SVM (Subgradient Pegasos), $k$-Means++ & SVD-PCA
+
+```python
+import numpy as np
+
+class ScratchLinearSVM:
+    """Primal Soft-Margin SVM trained via Pegasos subgradient descent on Hinge Loss."""
+    def __init__(self, C: float = 1.0, lr: float = 0.01, epochs: int = 300):
+        self.C = C
+        self.lr = lr
+        self.epochs = epochs
+        self.w = None
+        self.b = 0.0
+
+    def fit(self, X: np.ndarray, y: np.ndarray):
+        # Convert binary labels {0, 1} to {-1, +1}
+        y_signed = np.where(y <= 0, -1.0, 1.0)
+        n, d = X.shape
+        self.w = np.zeros(d)
+        self.b = 0.0
+        for _ in range(self.epochs):
+            margins = y_signed * (X @ self.w + self.b)
+            violated = margins < 1.0  # Support vector indicator I[y_i(w^T x_i + b) < 1]
+            dw = self.w - (self.C / n) * (X[violated].T @ y_signed[violated])
+            db = -(self.C / n) * np.sum(y_signed[violated])
+            self.w -= self.lr * dw
+            self.b -= self.lr * float(db)
+        return self
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return (X @ self.w + self.b >= 0.0).astype(int)
+
+class ScratchKMeansPlusPlus:
+    """k-Means clustering with probabilistic D^2 (k-Means++) centroid initialization."""
+    def __init__(self, n_clusters: int = 3, max_iter: int = 100, seed: int = 42):
+        self.k = n_clusters
+        self.max_iter = max_iter
+        self.seed = seed
+        self.centroids = None
+        self.inertia_ = 0.0
+
+    def fit(self, X: np.ndarray):
+        rng = np.random.default_rng(self.seed)
+        n = X.shape[0]
+        centroids = [X[rng.integers(n)]]
+        for _ in range(1, self.k):
+            dist_sq = np.min([np.sum((X - c) ** 2, axis=1) for c in centroids], axis=0)
+            probs = dist_sq / np.sum(dist_sq)
+            centroids.append(X[rng.choice(n, p=probs)])
+        self.centroids = np.asarray(centroids, dtype=np.float64)
+
+        for _ in range(self.max_iter):
+            dists = np.linalg.norm(X[:, None, :] - self.centroids[None, :, :], axis=2)
+            labels = np.argmin(dists, axis=1)
+            new_centroids = np.array([
+                X[labels == j].mean(axis=0) if np.any(labels == j) else self.centroids[j]
+                for j in range(self.k)
+            ])
+            if np.allclose(self.centroids, new_centroids, atol=1e-6):
+                break
+            self.centroids = new_centroids
+
+        final_dists = np.linalg.norm(X[:, None, :] - self.centroids[None, :, :], axis=2)
+        self.labels_ = np.argmin(final_dists, axis=1)
+        self.inertia_ = float(np.sum(np.min(final_dists ** 2, axis=1)))
+        return self
+```
+
+::: {.callout-tip}
+#### Chapter 2 Key Takeaways
+1. **Bagging vs. Boosting:** Random Forests train deep, low-bias trees **in parallel** on bootstrap samples to shrink **variance** ($\rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$); Gradient Boosting trains shallow, high-bias trees **sequentially** on negative loss gradients to shrink **bias**.
+2. **Sparsity in the Dual SVM:** Because $\alpha_i > 0$ only when $y_i(\mathbf{w}^\top \phi(\mathbf{x}_i) + b) \le 1$, SVM inference cost scales with the number of support vectors $|\mathcal{SV}|$, not the full feature dimension of $\phi(\mathbf{x})$.
+3. **DBSCAN vs. $k$-Means:** $k$-Means assumes convex, isotropic spherical clusters and requires pre-specifying $K$; DBSCAN groups arbitrary non-convex manifolds (such as interleaving [`make_moons`](https://scikit-learn.org/stable/datasets/sample_generators.html)) via $(\varepsilon, \text{MinPts})$ density reachability and automatically labels isolated points as noise ($-1$).
+:::
+
+### Day 2 Sample Problems & Worked Solutions
+
+1. **Problem 2.1 (Explicit Quadratic Kernel Map):** Show that the homogeneous degree-2 polynomial kernel $K(\mathbf{x}, \mathbf{z}) = (\mathbf{x}^\top \mathbf{z})^2$ for $\mathbf{x}, \mathbf{z} \in \mathbb{R}^2$ corresponds to an explicit 3D feature map $\phi(\mathbf{x}) \in \mathbb{R}^3$.
+   - *Solution:* Expand $(x_1 z_1 + x_2 z_2)^2 = x_1^2 z_1^2 + 2 x_1 x_2 z_1 z_2 + x_2^2 z_2^2 = \langle \phi(\mathbf{x}), \phi(\mathbf{z}) \rangle$ where $\phi(x_1, x_2) = \big(x_1^2,\, \sqrt{2}x_1 x_2,\, x_2^2\big)^\top$. Thus a circle $x_1^2 + x_2^2 = R^2$ in $\mathbb{R}^2$ becomes a linear hyperplane in $\phi$-space.
+2. **Problem 2.2 (Permutation Importance vs. Impurity Importance):** Why does tree-based Gini impurity importance artificially inflate high-cardinality numerical or ID features, and how does Permutation Importance fix this?
+   - *Solution:* Impurity importance sums $\Delta G$ over all training splits, giving features with many distinct cut points more opportunities to overfit training noise. **Permutation Importance** shuffles feature $j$ on the **held-out validation set** and measures the drop in validation score $\Delta S_j = S_{\text{baseline}} - S_{\text{permuted-}j}$; an overfitted ID column produces $\Delta S_j \approx 0$ (or negative) on validation data.
+
+---
+
+# Day 3: Deep Learning & Sequence Models — From Perceptrons to ResNets and LSTMs
+
+## Chapter Introduction & The Representation Learning Revolution
+
+Classical linear models fail on parity problems like **XOR** ($y = x_1 \oplus x_2$) because the positive points $\{(0,1), (1,0)\}$ and negative points $\{(0,0), (1,1)\}$ are not linearly separable in $\mathbb{R}^2$. Deep learning resolves this by stacking learnable linear projections interlaced with elementwise non-linear activations, transforming the coordinate space so that tangled manifolds become linearly separable at the final layer.
+
+---
+
+## Multilayer Perceptrons, Activation Functions & Backpropagation
+
+### Why Non-Linear Activations Are Mathematically Necessary
+
+If a 10-layer neural network used only linear activations $\sigma(\mathbf{z}) = \mathbf{z}$, then $\mathbf{y} = \mathbf{W}^{[10]}\mathbf{W}^{[9]}\cdots \mathbf{W}^{[1]}\mathbf{x} = \tilde{\mathbf{W}}\mathbf{x}$ would collapse into a single matrix multiplication, no more expressive than a 1-layer linear model. Non-linear activations grant neural networks the **Universal Approximation Property** (Cybenko / Hornik): a 2-layer network with a non-polynomial activation can approximate any continuous function on a compact subset of $\mathbb{R}^d$ to arbitrary precision $\epsilon > 0$.
+
+| Activation Function | Formula $\sigma(z)$ | Derivative $\sigma'(z)$ | Range & Gradient Behavior |
+| :--- | :--- | :--- | :--- |
+| **Sigmoid** | $\frac{1}{1+e^{-z}}$ | $\sigma(z)(1-\sigma(z)) \le 0.25$ | $(0, 1)$; non-zero-centered; saturates for $|z|>4$, shrinking gradients by $\ge 4\times$ per layer |
+| **Tanh** | $\frac{e^z - e^{-z}}{e^z + e^{-z}}$ | $1 - \tanh^2(z) \le 1.0$ | $(-1, 1)$; zero-centered; still saturates in deep tails |
+| **ReLU** | $\max(0, z)$ | $\mathbb{I}[z > 0]$ | $[0, \infty)$; unit gradient on active half-space; susceptible to "dying ReLU" if $z < 0$ everywhere |
+| **GELU** | $z \cdot \Phi(z) \approx 0.5z\big(1 + \tanh[\sqrt{2/\pi}(z + 0.044715z^3)]\big)$ | Smooth probabilistic gate | $( -0.17, \infty )$; standard in BERT, GPT, and Vision Transformers |
+
+::: {#thm-backprop}
+#### Matrix Backpropagation Equations for an $L$-Layer MLP
+Consider an $L$-layer MLP with forward equations $\mathbf{z}^{[l]} = \mathbf{W}^{[l]}\mathbf{a}^{[l-1]} + \mathbf{b}^{[l]}$ and $\mathbf{a}^{[l]} = \sigma^{[l]}(\mathbf{z}^{[l]})$ for $l=1, \dots, L$ (where $\mathbf{a}^{[0]} = \mathbf{x}$). Define the layer sensitivity vector $\boldsymbol{\delta}^{[l]} \equiv \nabla_{\mathbf{z}^{[l]}} \mathcal{L}$. Then for any loss $\mathcal{L}(\mathbf{a}^{[L]}, \mathbf{y})$:
+
+$$\begin{aligned}
+\text{(1) Output Sensitivity:} \quad &\boldsymbol{\delta}^{[L]} = \nabla_{\mathbf{a}^{[L]}} \mathcal{L} \odot (\sigma^{[L]})'(\mathbf{z}^{[L]}) \quad \big(\text{or simply } \hat{\mathbf{p}} - \mathbf{y} \text{ for Softmax + Cross-Entropy}\big) \\
+\text{(2) Backward Recursion:} \quad &\boldsymbol{\delta}^{[l]} = \left(\big(\mathbf{W}^{[l+1]}\big)^\top \boldsymbol{\delta}^{[l+1]}\right) \odot (\sigma^{[l]})'(\mathbf{z}^{[l]}) \qquad (l = L-1, \dots, 1) \\
+\text{(3) Parameter Gradients:} \quad &\nabla_{\mathbf{W}^{[l]}} \mathcal{L} = \boldsymbol{\delta}^{[l]} \big(\mathbf{a}^{[l-1]}\big)^\top, \qquad \nabla_{\mathbf{b}^{[l]}} \mathcal{L} = \boldsymbol{\delta}^{[l]}
+\end{aligned}$$
+:::
+
+*Proof.* By the multivariable chain rule, $\frac{\partial \mathcal{L}}{\partial z_j^{[l]}} = \sum_{k} \frac{\partial \mathcal{L}}{\partial z_k^{[l+1]}} \frac{\partial z_k^{[l+1]}}{\partial a_j^{[l]}} \frac{\partial a_j^{[l]}}{\partial z_j^{[l]}}$. Since $z_k^{[l+1]} = \sum_j W_{kj}^{[l+1]} a_j^{[l]} + b_k^{[l+1]}$, we have $\frac{\partial z_k^{[l+1]}}{\partial a_j^{[l]}} = W_{kj}^{[l+1]}$, and $\frac{\partial a_j^{[l]}}{\partial z_j^{[l]}} = (\sigma^{[l]})'(z_j^{[l]})$. Writing the sum over $k$ as matrix-vector multiplication $(\mathbf{W}^{[l+1]})^\top \boldsymbol{\delta}^{[l+1]}$ and applying elementwise product $\odot$ yields (2). Similarly, $\frac{\partial \mathcal{L}}{\partial W_{jk}^{[l]}} = \frac{\partial \mathcal{L}}{\partial z_j^{[l]}} \frac{\partial z_j^{[l]}}{\partial W_{jk}^{[l]}} = \delta_j^{[l]} a_k^{[l-1]}$, which in outer-product form is $\boldsymbol{\delta}^{[l]}(\mathbf{a}^{[l-1]})^\top$. $\blacksquare$
+
+### Variance-Preserving Weight Initialization (Xavier & Kaiming/He)
+
+::: {#prp-he-init}
+#### Kaiming / He Initialization for ReLU Networks
+Consider a linear pre-activation $z = \sum_{j=1}^{n_{\text{in}}} w_j a_j$ where inputs $a_j = \max(0, \tilde{z}_j)$ are outputs of a symmetric zero-mean pre-activation $\tilde{z}_j$ passed through ReLU, and weights $w_j$ are i.i.d. with mean $0$ and variance $\sigma_w^2$. To preserve signal variance across layers ($\text{Var}(z) = \text{Var}(\tilde{z})$), the weight variance must be:
+
+$$\sigma_w^2 = \frac{2}{n_{\text{in}}} \quad \text{(He / Kaiming Normal: } W_{ij} \sim \mathcal{N}(0, 2/n_{\text{in}})\text{)}$$
+:::
+
+*Proof.* Since $w_j$ has zero mean and is independent of $a_j$, $\text{Var}(w_j a_j) = \mathbb{E}[w_j^2]\mathbb{E}[a_j^2] = \sigma_w^2 \mathbb{E}[a_j^2]$. Because $a_j = \max(0, \tilde{z}_j)$ and $\tilde{z}_j$ is symmetrically distributed around $0$, exactly half of the distribution is zeroed out by ReLU, so $\mathbb{E}[a_j^2] = \frac{1}{2}\text{Var}(\tilde{z})$. Summing over $n_{\text{in}}$ independent terms gives $\text{Var}(z) = n_{\text{in}} \sigma_w^2 \left(\frac{1}{2}\text{Var}(\tilde{z})\right)$. Setting $\text{Var}(z) = \text{Var}(\tilde{z})$ requires $\frac{1}{2}n_{\text{in}}\sigma_w^2 = 1 \implies \sigma_w^2 = \frac{2}{n_{\text{in}}}$. (For symmetric linear/tanh activations without zero-clipping, $\mathbb{E}[a_j^2] = \text{Var}(\tilde{z})$, yielding **Xavier/Glorot initialization** $\sigma_w^2 = \frac{1}{n_{\text{in}}}$ or $\frac{2}{n_{\text{in}} + n_{\text{out}}}$.) $\blacksquare$
+
+---
+
+## Convolutional Neural Networks (CNNs) & Landmark Architectures
+
+### Parameter Sharing & Equivariance to Translation
+
+Connecting a $224 \times 224 \times 3$ RGB image ($150,528$ inputs) to $1,000$ hidden units via a dense `nn.Linear` layer requires $1.5 \times 10^8$ weights in a single layer. A $3 \times 3$ `nn.Conv2d(3, 64, kernel_size=3)` layer scans the same local filter bank across all spatial locations, requiring only $64 \times (3 \times 3 \times 3 + 1) = 1,792$ parameters—a $>80,000\times$ reduction—while guaranteeing **translation equivariance** $f(T_{\Delta x, \Delta y}(\mathbf{X})) = T_{\Delta x, \Delta y}(f(\mathbf{X}))$.
+
+| Architecture | Year | Core Architectural Innovation | Parameter & Depth Profile |
+| :--- | :--- | :--- | :--- |
+| **LeNet-5** | 1998 | Alternating $5\times 5$ convolutions and subsampling (pooling) for digit recognition | ~60K parameters · 5 layers |
+| **VGG-16** | 2014 | Replaces large $5\times 5$ / $7\times 7$ filters with stacks of two or three $3\times 3$ filters (same effective receptive field with fewer weights and more ReLUs) | ~138M parameters · 16 layers |
+| **ResNet-50** | 2015 | Residual identity shortcut $\mathbf{y} = \mathcal{F}(\mathbf{x}) + \mathbf{x}$ + $1\times 1$ bottleneck convolutions; eliminates degradation in 50–152 layer networks | ~25.6M parameters · 50 layers |
+
+---
+
+## Sequence Modeling: RNNs, BPTT, LSTM & GRU
+
+### Gated Recurrent Unit (GRU) vs. LSTM
+
+While the LSTM maintains a separate cell state $\mathbf{c}_t$ and hidden state $\mathbf{h}_t$ controlled by three gates ($\mathbf{f}_t, \mathbf{i}_t, \mathbf{o}_t$), Cho et al.'s **Gated Recurrent Unit (GRU)** merges both states into a single vector $\mathbf{h}_t$ using two gates—a **Reset Gate** $\mathbf{r}_t$ and an **Update Gate** $\mathbf{z}_t$:
+
+$$\begin{aligned}
+\mathbf{r}_t &= \sigma(\mathbf{W}_r [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_r), \qquad \mathbf{z}_t = \sigma(\mathbf{W}_z [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_z) \\
+\tilde{\mathbf{h}}_t &= \tanh(\mathbf{W}_h [\mathbf{r}_t \odot \mathbf{h}_{t-1},\, \mathbf{x}_t] + \mathbf{b}_h), \qquad \mathbf{h}_t = (1 - \mathbf{z}_t) \odot \mathbf{h}_{t-1} + \mathbf{z}_t \odot \tilde{\mathbf{h}}_t
+\end{aligned}$$
+
+Notice the convex linear interpolation $(1-\mathbf{z}_t)\odot \mathbf{h}_{t-1} + \mathbf{z}_t \odot \tilde{\mathbf{h}}_t$: when $\mathbf{z}_t \to \mathbf{0}$, $\mathbf{h}_t = \mathbf{h}_{t-1}$ copies past context verbatim across arbitrary sequence lengths with Jacobian $\mathbf{I}$.
+
+### From-Scratch Python Implementation: 2-Layer MLP Solving XOR + Adam Optimizer
+
+```python
+import numpy as np
+
+class ScratchXORMLPWithAdam:
+    """2-layer MLP (2 -> 8 -> 1) trained from scratch in pure NumPy with Adam to solve non-linear XOR."""
+    def __init__(self, hidden_dim: int = 8, lr: float = 0.05, seed: int = 42):
+        rng = np.random.default_rng(seed)
+        self.params = {
+            "W1": rng.normal(0, np.sqrt(2.0 / 2), size=(2, hidden_dim)),
+            "b1": np.zeros((1, hidden_dim)),
+            "W2": rng.normal(0, np.sqrt(1.0 / hidden_dim), size=(hidden_dim, 1)),
+            "b2": np.zeros((1, 1)),
+        }
+        self.m = {k: np.zeros_like(v) for k, v in self.params.items()}
+        self.v = {k: np.zeros_like(v) for k, v in self.params.items()}
+        self.lr = lr
+        self.t = 0
+
+    @staticmethod
+    def _sigmoid(z):
+        return 1.0 / (1.0 + np.exp(-np.clip(z, -500, 500)))
+
+    def train_step(self, X: np.ndarray, y: np.ndarray, beta1=0.9, beta2=0.999, eps=1e-8) -> float:
+        n = X.shape[0]
+        # Forward pass (ReLU hidden, Sigmoid output)
+        z1 = X @ self.params["W1"] + self.params["b1"]
+        a1 = np.maximum(0.0, z1)
+        z2 = a1 @ self.params["W2"] + self.params["b2"]
+        p = self._sigmoid(z2)
+
+        loss = float(-np.mean(y * np.log(p + 1e-12) + (1 - y) * np.log(1 - p + 1e-12)))
+
+        # Backward pass
+        dz2 = (p - y) / n
+        grads = {
+            "W2": a1.T @ dz2,
+            "b2": np.sum(dz2, axis=0, keepdims=True),
+        }
+        da1 = dz2 @ self.params["W2"].T
+        dz1 = da1 * (z1 > 0).astype(float)
+        grads["W1"] = X.T @ dz1
+        grads["b1"] = np.sum(dz1, axis=0, keepdims=True)
+
+        # Adam parameter update with bias correction
+        self.t += 1
+        for k in self.params:
+            self.m[k] = beta1 * self.m[k] + (1 - beta1) * grads[k]
+            self.v[k] = beta2 * self.v[k] + (1 - beta2) * (grads[k] ** 2)
+            m_hat = self.m[k] / (1 - beta1 ** self.t)
+            v_hat = self.v[k] / (1 - beta2 ** self.t)
+            self.params[k] -= self.lr * m_hat / (np.sqrt(v_hat) + eps)
+        return loss
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        a1 = np.maximum(0.0, X @ self.params["W1"] + self.params["b1"])
+        return self._sigmoid(a1 @ self.params["W2"] + self.params["b2"])
+
+X_xor = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=float)
+y_xor = np.array([[0], [1], [1], [0]], dtype=float)
+mlp = ScratchXORMLPWithAdam(hidden_dim=8, lr=0.05)
+for _ in range(300):
+    final_loss = mlp.train_step(X_xor, y_xor)
+print(f"Final XOR Loss: {final_loss:.5f} | Predictions:", np.round(mlp.predict_proba(X_xor).ravel(), 3))
+```
+
+::: {.callout-tip}
+#### Chapter 3 Key Takeaways
+1. **Why Zero-Weight Initialization Fails in Neural Networks:** Unlike logistic regression, initializing $\mathbf{W}^{[l]} = \mathbf{0}$ in a multilayer network causes every hidden neuron in layer $l$ to compute the exact same output and receive the exact same gradient (**symmetry breaking failure**), reducing an $H$-unit layer to a single redundant neuron. Always initialize weights randomly via He or Xavier scaling.
+2. **Train vs. Eval Mode in PyTorch:** `BatchNorm` uses mini-batch statistics $(\mu_{\mathcal{B}}, \sigma_{\mathcal{B}}^2)$ during training and exponential moving averages during inference; `Dropout(p)` randomly zeroes activations and scales survivors by $\frac{1}{1-p}$ (inverted dropout) during training and acts as the identity during evaluation. Forgetting `model.eval()` and `torch.no_grad()` corrupts validation metrics.
+3. **Why Sequence-to-Sequence Bottlenecks Motivate Attention:** Compressing a 100-word sentence into a single fixed-dimensional final LSTM state $\mathbf{h}_T \in \mathbb{R}^d$ creates an information bottleneck; attention allows the decoder to attend directly to all source states $\{\mathbf{h}_1, \dots, \mathbf{h}_T\}$.
+:::
+
+### Day 3 Sample Problems & Worked Solutions
+
+1. **Problem 3.1 (Spatial Output Sizing & Parameter Count):** A 2D convolutional layer receives a tensor of shape `(batch=16, C_in=64, H=56, W=56)` and applies `C_out=128` filters of size `3x3` with `stride=2`, `padding=1`, and `bias=False` (followed by `BatchNorm2d(128)`). Calculate the output tensor shape and total trainable parameters.
+   - *Solution:* $H_{\text{out}} = W_{\text{out}} = \lfloor(56 - 3 + 2(1))/2\rfloor + 1 = \lfloor 55/2 \rfloor + 1 = 27 + 1 = 28$, so output shape is `(16, 128, 28, 28)`. Conv weights: $128 \times 64 \times 3 \times 3 = 73,728$. `BatchNorm2d(128)` adds learnable $\boldsymbol{\gamma}, \boldsymbol{\beta} \in \mathbb{R}^{128}$ ($256$ parameters; running mean/var are non-trainable buffers). Total trainable parameters: $73,728 + 256 = 73,984$.
+2. **Problem 3.2 (Inverted Dropout Scaling Proof):** If a layer zeroes each activation independently with probability $p \in [0, 1)$ during training ($a_j^{\text{drop}} = m_j a_j$ with $m_j \sim \text{Bernoulli}(1-p)$), why does PyTorch scale surviving activations by $\frac{1}{1-p}$ during training?
+   - *Solution:* Without scaling, $\mathbb{E}[a_j^{\text{drop}}] = (1-p)a_j$, which would require multiplying weights by $(1-p)$ at test time. Multiplying by $\frac{1}{1-p}$ during training ensures $\mathbb{E}\big[\frac{m_j}{1-p}a_j\big] = \frac{1-p}{1-p}a_j = a_j$, keeping expected activation magnitudes identical between training and inference without modifying test-time code.
+
+
+---
+
+# Day 4: Transformers & Generative Models — Attention, VAEs, GANs and Diffusion
+
+## Chapter Introduction & Eliminating Sequential Recurrence
+
+Recurrent networks ($\text{RNN}, \text{LSTM}, \text{GRU}$) process tokens strictly sequentially ($t = 1, 2, \dots, T$), preventing parallelization across time steps on GPUs and forcing long-range dependencies across $T$ tokens to traverse $\mathcal{O}(T)$ recurrent steps. Introduced by Vaswani et al. (*Attention Is All You Need*, 2017), the **Transformer** replaces recurrence entirely with **Self-Attention**, reducing the maximum path length between any two tokens in a sequence of length $T$ to $\mathcal{O}(1)$ while enabling massive matrix-multiplication parallelism. In the second half of this chapter, we move from discriminative and sequence representation learning to **Deep Generative Modeling**—deriving Variational Autoencoders (VAEs), Generative Adversarial Networks (GANs), and Denoising Diffusion Probabilistic Models (DDPMs).
+
+---
+
+## Sub-Word Tokenization & Contextual Embeddings
+
+### Byte-Pair Encoding (BPE) vs. WordPiece
+
+Word-level vocabularies fail on out-of-vocabulary (OOV) morphological variants (`"backpropagating"`), whereas character-level sequences are $5\times$ longer and carry weak semantic density per token. Modern LLMs use sub-word tokenizers:
+
+- **Byte-Pair Encoding (BPE — GPT family, Llama):** Starts with base characters/bytes and iteratively merges the most frequent adjacent pair $(u, v)$:
+
+$$(u^*, v^*) = \arg\max_{(u, v)} \text{count}(u, v)$$
+
+- **WordPiece (BERT family):** Merges the pair $(u, v)$ that maximizes the unigram language-model likelihood ratio:
+
+$$\text{score}(u, v) = \frac{\text{count}(uv)}{\text{count}(u)\,\text{count}(v)}$$
+
+### Static Embeddings (Word2Vec / GloVe) vs. Contextual Embeddings
+
+In **Word2Vec Skip-Gram**, each word $w$ has a static context-independent vector $\mathbf{v}_w \in \mathbb{R}^d$ trained via Noise-Contrastive Negative Sampling (SGNS), which implicitly factorizes the shifted Pointwise Mutual Information (PMI) matrix $\mathbf{v}_w^\top \mathbf{c}_c \approx \log \frac{P(w, c)}{P(w)P(c)} - \log k$. Because $\mathbf{v}_{\text{bank}}$ is static, *"river bank"* and *"central bank"* receive the exact same vector. Transformers map static token embeddings + positional encodings through $L$ self-attention layers so the representation $\mathbf{h}_t^{[L]}$ is dynamically conditioned on its surrounding sentence.
+
+---
+
+## Scaled Dot-Product Attention, Multi-Head Attention & The Transformer Block
+
+::: {#def-mhsa}
+#### Scaled Dot-Product & Multi-Head Attention (MHSA)
+Given packed sequence representations $\mathbf{X} \in \mathbb{R}^{T \times d_{\text{model}}}$, a single attention head projects $\mathbf{Q} = \mathbf{X}\mathbf{W}_Q$, $\mathbf{K} = \mathbf{X}\mathbf{W}_K$, and $\mathbf{V} = \mathbf{X}\mathbf{W}_V$ with $\mathbf{W}_Q, \mathbf{W}_K \in \mathbb{R}^{d_{\text{model}} \times d_k}$ and $\mathbf{W}_V \in \mathbb{R}^{d_{\text{model}} \times d_v}$, computing:
+
+$$\text{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \text{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_k}} + \mathbf{M}\right)\mathbf{V}$$
+
+where $\mathbf{M} \in \{0, -\infty\}^{T \times T}$ is an optional causal or padding mask ($M_{ij} = -\infty$ for $j > i$ in autoregressive decoders). **Multi-Head Attention** runs $H$ independent heads in parallel with $d_k = d_v = d_{\text{model}} / H$ and projects their concatenation via $\mathbf{W}_O \in \mathbb{R}^{d_{\text{model}} \times d_{\text{model}}}$:
+
+$$\text{MHA}(\mathbf{X}) = \text{Concat}\big(\text{head}_1, \dots, \text{head}_H\big)\mathbf{W}_O, \qquad \text{head}_h = \text{Attention}\big(\mathbf{X}\mathbf{W}_Q^{(h)}, \mathbf{X}\mathbf{W}_K^{(h)}, \mathbf{X}\mathbf{W}_V^{(h)}\big)$$
+:::
+
+::: {#thm-attn-scale}
+#### Variance Scaling Proof of the $\frac{1}{\sqrt{d_k}}$ Factor in Scaled Dot-Product Attention
+Assume the components of query $\mathbf{q} \in \mathbb{R}^{d_k}$ and key $\mathbf{k} \in \mathbb{R}^{d_k}$ are independent random variables with mean $0$ and variance $1$. Then:
+1. Their unscaled dot product $s = \mathbf{q}^\top \mathbf{k} = \sum_{j=1}^{d_k} q_j k_j$ has mean $\mathbb{E}[s] = 0$ and variance $\text{Var}(s) = d_k$.
+2. Dividing by $\sqrt{d_k}$ restores unit variance $\text{Var}(s / \sqrt{d_k}) = 1$ for any head dimension $d_k$, preventing the softmax Jacobian $\text{diag}(\mathbf{p}) - \mathbf{p}\mathbf{p}^\top$ from collapsing to zero.
+:::
+
+*Proof.* By independence and zero mean, $\mathbb{E}[q_j k_j] = \mathbb{E}[q_j]\mathbb{E}[k_j] = 0$, and $\text{Var}(q_j k_j) = \mathbb{E}[q_j^2]\mathbb{E}[k_j^2] - (\mathbb{E}[q_j k_j])^2 = 1 \cdot 1 - 0 = 1$. Since the $d_k$ products $q_j k_j$ are mutually independent across coordinates $j = 1, \dots, d_k$:
+
+$$\text{Var}\!\left(\sum_{j=1}^{d_k} q_j k_j\right) = \sum_{j=1}^{d_k} \text{Var}(q_j k_j) = d_k \implies \text{Var}\!\left(\frac{\mathbf{q}^\top \mathbf{k}}{\sqrt{d_k}}\right) = \frac{1}{d_k} \cdot d_k = 1$$
+
+Without $\sqrt{d_k}$ (e.g., for $d_k = 64$), standard deviations reach $\sqrt{64} = 8$, pushing logits into $[-20, +20]$ where softmax assigns $p_{\max} \approx 1$ and $p_{j \ne \max} \approx 0$, causing $\nabla \text{softmax} = \mathbf{0}$. $\blacksquare$
+
+::: {#exm-attn-2x2}
+#### Worked Example: Hand-Calculating Causal Self-Attention on 2 Tokens
+Let $T=2$ tokens have $d_k = 4$ projections $\mathbf{Q} = \mathbf{K} = \begin{bmatrix} 1 & 0 & 1 & 0 \\ 0 & 2 & 0 & 2 \end{bmatrix}$ and values $\mathbf{V} = \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}$.
+1. **Scaled Score Matrix:** $\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{4}} = \frac{1}{2}\begin{bmatrix} 2 & 0 \\ 0 & 8 \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ 0 & 4 \end{bmatrix}$.
+2. **Causal Masking ($M_{12} = -\infty$ so Token 1 cannot peek at Token 2):**
+   $$\tilde{\mathbf{S}} = \begin{bmatrix} 1 & -\infty \\ 0 & 4 \end{bmatrix} \xrightarrow{\text{row-wise softmax}} \mathbf{A} = \begin{bmatrix} 1.0 & 0.0 \\ \frac{e^0}{e^0+e^4} & \frac{e^4}{e^0+e^4} \end{bmatrix} \approx \begin{bmatrix} 1.000 & 0.000 \\ 0.018 & 0.982 \end{bmatrix}$$
+3. **Contextual Output $\mathbf{A}\mathbf{V}$:** Row 1 is $[1.0, 2.0]$; Row 2 is $0.018[1, 2] + 0.982[3, 4] = [2.964, 3.964]$.
+:::
+
+### Positional Encoding & Transformer Model Families
+
+Because self-attention is **permutation equivariant** (shuffling input tokens shuffles output rows identically unless order information is injected), sinusoidal positional encodings add a unique geometric phase vector $\mathbf{PE}_{(pos)} \in \mathbb{R}^{d_{\text{model}}}$ to each token embedding at position $pos \in \{0, \dots, T-1\}$:
+
+$$PE_{(pos,\, 2i)} = \sin\!\left(\frac{pos}{10000^{2i / d_{\text{model}}}}\right), \qquad PE_{(pos,\, 2i+1)} = \cos\!\left(\frac{pos}{10000^{2i / d_{\text{model}}}}\right)$$
+
+By the trigonometric angle-sum identity, $(PE_{(pos+k, 2i)}, PE_{(pos+k, 2i+1)})^\top$ is an exact $2\times 2$ orthogonal rotation matrix applied to $(PE_{(pos, 2i)}, PE_{(pos, 2i+1)})^\top$, enabling attention heads to attend by relative offset $k$.
+
+| Model Family | Architecture Type | Attention Masking | Pre-Training Objective & Primary Use Case |
+| :--- | :--- | :--- | :--- |
+| **BERT / RoBERTa** | **Encoder-Only** | Bidirectional (full $T\times T$ visibility) | Masked Language Modeling (predict $15\%$ masked tokens); used for classification, NER, and dense RAG embeddings (`all-MiniLM-L6-v2`) |
+| **GPT / Llama / Gemma** | **Decoder-Only** | Causal lower-triangular mask ($M_{ij} = -\infty$ for $j > i$) | Autoregressive Next-Token Prediction $\sum_t \log P(w_t \mid w_{<t})$; general-purpose text and code generation |
+| **T5 / BART** | **Encoder-Decoder** | Bidirectional encoder + causal decoder + cross-attention | Span corruption / denoising; translation, summarization, and structured `text2text` generation (`flan-t5-base`) |
+| **Vision Transformer (ViT)** | **Patch Encoder** | Bidirectional over $N = (H/P)\times(W/P)$ image patches + `[CLS]` token | Splits an image (e.g., $224\times 224$) into $16\times 16$ patches ($N=196$ tokens), flattens each patch via a linear projection, and runs standard Transformer encoding |
+
+---
+
+## Generative Models: VAEs, GANs & Denoising Diffusion
+
+::: {#thm-vae-elbo}
+#### Variational Autoencoder (VAE) Evidence Lower Bound (ELBO) & Closed-Form Gaussian KL
+Let $p_{\boldsymbol{\theta}}(\mathbf{x}, \mathbf{z}) = p_{\boldsymbol{\theta}}(\mathbf{x}\mid\mathbf{z})p(\mathbf{z})$ be a latent-variable generative model with prior $p(\mathbf{z}) = \mathcal{N}(\mathbf{0}, \mathbf{I}_k)$ and approximate variational posterior $q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x}) = \mathcal{N}\big(\boldsymbol{\mu}_{\boldsymbol{\phi}}(\mathbf{x}),\, \text{diag}(\boldsymbol{\sigma}^2_{\boldsymbol{\phi}}(\mathbf{x}))\big)$. Then for every observation $\mathbf{x}$:
+
+$$\log p_{\boldsymbol{\theta}}(\mathbf{x}) = \underbrace{\mathbb{E}_{q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x})}\big[\log p_{\boldsymbol{\theta}}(\mathbf{x}\mid\mathbf{z})\big] - D_{\text{KL}}\!\left(q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x}) \,\|\, p(\mathbf{z})\right)}_{\text{ELBO}(\boldsymbol{\theta}, \boldsymbol{\phi};\, \mathbf{x})} + D_{\text{KL}}\!\left(q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x}) \,\|\, p_{\boldsymbol{\theta}}(\mathbf{z}\mid\mathbf{x})\right)$$
+
+Since $D_{\text{KL}}\big(q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x}) \parallel p_{\boldsymbol{\theta}}(\mathbf{z}\mid\mathbf{x})\big) \ge 0$, $\text{ELBO}(\boldsymbol{\theta}, \boldsymbol{\phi}; \mathbf{x}) \le \log p_{\boldsymbol{\theta}}(\mathbf{x})$, and the Gaussian KL penalty simplifies analytically to:
+
+$$-D_{\text{KL}}\!\left(\mathcal{N}(\boldsymbol{\mu}, \text{diag}(\boldsymbol{\sigma}^2)) \,\|\, \mathcal{N}(\mathbf{0}, \mathbf{I}_k)\right) = \frac{1}{2}\sum_{j=1}^{k} \left(1 + \log(\sigma_j^2) - \mu_j^2 - \sigma_j^2\right)$$
+:::
+
+*Proof.* Expand $D_{\text{KL}}\big(q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x}) \parallel p_{\boldsymbol{\theta}}(\mathbf{z}\mid\mathbf{x})\big) = \mathbb{E}_{q_{\boldsymbol{\phi}}}\!\left[\log \frac{q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x})\, p_{\boldsymbol{\theta}}(\mathbf{x})}{p_{\boldsymbol{\theta}}(\mathbf{x}, \mathbf{z})}\right] = \log p_{\boldsymbol{\theta}}(\mathbf{x}) - \mathbb{E}_{q_{\boldsymbol{\phi}}}\!\left[\log p_{\boldsymbol{\theta}}(\mathbf{x}\mid\mathbf{z}) - \log \frac{q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x})}{p(\mathbf{z})}\right] = \log p_{\boldsymbol{\theta}}(\mathbf{x}) - \text{ELBO}$. For the univariate Gaussian KL between $\mathcal{N}(\mu_j, \sigma_j^2)$ and $\mathcal{N}(0, 1)$, integrating $\int q(z_j)\big[-\frac{1}{2}\log \sigma_j^2 - \frac{(z_j-\mu_j)^2}{2\sigma_j^2} + \frac{z_j^2}{2}\big]dz_j$ using $\mathbb{E}[(z_j-\mu_j)^2] = \sigma_j^2$ and $\mathbb{E}[z_j^2] = \mu_j^2 + \sigma_j^2$ yields $\frac{1}{2}(\mu_j^2 + \sigma_j^2 - 1 - \log \sigma_j^2)$. Summing over $j=1,\dots,k$ completes the proof. $\blacksquare$
+
+::: {.callout-important}
+#### Important Concept in ML & AI: Why the Reparameterization Trick Is Required in VAEs
+If we sample $\mathbf{z} \sim \mathcal{N}(\boldsymbol{\mu}_{\boldsymbol{\phi}}(\mathbf{x}), \text{diag}(\boldsymbol{\sigma}_{\boldsymbol{\phi}}^2(\mathbf{x})))$ directly inside the computational graph, the stochastic sampling node blocks backpropagation to the encoder parameters $\boldsymbol{\phi}$. The **Reparameterization Trick** externalizes randomness by sampling $\boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ outside the parameter path and computing the deterministic differentiable transformation $\mathbf{z} = \boldsymbol{\mu}_{\boldsymbol{\phi}}(\mathbf{x}) + \boldsymbol{\sigma}_{\boldsymbol{\phi}}(\mathbf{x}) \odot \boldsymbol{\epsilon}$.
+:::
+
+### Generative Adversarial Networks (GANs) & Jensen-Shannon Equilibrium
+
+::: {#thm-gan-jsd}
+#### Optimal Discriminator & Global Equilibrium of the GAN Minimax Game
+In Goodfellow et al.'s GAN objective $\min_G \max_D V(D, G) = \int p_{\text{data}}(\mathbf{x})\log D(\mathbf{x})\,d\mathbf{x} + \int p_g(\mathbf{x})\log(1 - D(\mathbf{x}))\,d\mathbf{x}$:
+1. For a fixed generator distribution $p_g$, the optimal discriminator is $D^*_G(\mathbf{x}) = \frac{p_{\text{data}}(\mathbf{x})}{p_{\text{data}}(\mathbf{x}) + p_g(\mathbf{x})}$.
+2. Substituting $D^*_G$ reduces the generator objective to $C(G) = -\log 4 + 2\,\text{JSD}(p_{\text{data}} \parallel p_g)$, achieving its unique global minimum $-\log 4$ if and only if $p_g = p_{\text{data}}$ ($D^*_G(\mathbf{x}) = \frac{1}{2}$ everywhere).
+:::
+
+*Proof.* For any $(a, b) \in \mathbb{R}_+^2 \setminus \{(0,0)\}$, the function $f(y) = a \log y + b \log(1-y)$ on $(0, 1)$ satisfies $f'(y) = \frac{a}{y} - \frac{b}{1-y} = 0 \iff y^* = \frac{a}{a+b}$. Setting $a = p_{\text{data}}(\mathbf{x})$ and $b = p_g(\mathbf{x})$ proves (1). Substituting $D^*_G$ into $V(D^*_G, G)$ gives $\int \big[p_{\text{data}}\log\frac{p_{\text{data}}}{(p_{\text{data}}+p_g)/2} + p_g\log\frac{p_g}{(p_{\text{data}}+p_g)/2}\big]d\mathbf{x} - 2\log 2 = 2\,\text{JSD}(p_{\text{data}} \parallel p_g) - \log 4$. $\blacksquare$
+
+### Denoising Diffusion Probabilistic Models (DDPM)
+
+Given clean sample $\mathbf{x}_0 \sim q(\mathbf{x}_0)$ and variance schedule $\beta_1, \dots, \beta_T \in (0, 1)$, define $\alpha_t = 1 - \beta_t$ and cumulative product $\bar{\alpha}_t = \prod_{s=1}^t \alpha_s$. By the closure of Gaussian convolutions, we can sample noisy state $\mathbf{x}_t$ at any arbitrary timestep $t \in \{1, \dots, T\}$ in **one closed-form step** without iterating $1 \to t$:
+
+$$q(\mathbf{x}_t \mid \mathbf{x}_0) = \mathcal{N}\!\left(\mathbf{x}_t;\, \sqrt{\bar{\alpha}_t}\mathbf{x}_0,\, (1 - \bar{\alpha}_t)\mathbf{I}\right) \iff \mathbf{x}_t = \sqrt{\bar{\alpha}_t}\mathbf{x}_0 + \sqrt{1 - \bar{\alpha}_t}\,\boldsymbol{\epsilon}, \quad \boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$$
+
+A time-conditioned neural network $\boldsymbol{\epsilon}_{\boldsymbol{\theta}}(\mathbf{x}_t, t)$ is trained to predict the injected Gaussian noise $\boldsymbol{\epsilon}$, and generation reverses the chain from $t = T \to 1$.
+
+### From-Scratch Python Implementation: Multi-Head Causal Self-Attention & 1D Diffusion Forward/Reverse Step
+
+```python
+import numpy as np
+
+class ScratchMultiHeadSelfAttention:
+    """Pure NumPy Multi-Head Causal Self-Attention with explicit shape tracking."""
+    def __init__(self, d_model: int = 16, num_heads: int = 4, seed: int = 42):
+        assert d_model % num_heads == 0, "d_model must be divisible by num_heads"
+        self.d_model = d_model
+        self.num_heads = num_heads
+        self.d_k = d_model // num_heads
+        rng = np.random.default_rng(seed)
+        scale = 1.0 / np.sqrt(d_model)
+        self.W_Q = rng.normal(0, scale, size=(d_model, d_model))
+        self.W_K = rng.normal(0, scale, size=(d_model, d_model))
+        self.W_V = rng.normal(0, scale, size=(d_model, d_model))
+        self.W_O = rng.normal(0, scale, size=(d_model, d_model))
+
+    def forward(self, X: np.ndarray, causal: bool = True):
+        # X shape: (B, T, d_model)
+        B, T, D = X.shape
+        H, d_k = self.num_heads, self.d_k
+
+        # Project and reshape to (B, H, T, d_k)
+        Q = (X @ self.W_Q).reshape(B, T, H, d_k).transpose(0, 2, 1, 3)
+        K = (X @ self.W_K).reshape(B, T, H, d_k).transpose(0, 2, 1, 3)
+        V = (X @ self.W_V).reshape(B, T, H, d_k).transpose(0, 2, 1, 3)
+
+        scores = (Q @ K.transpose(0, 1, 3, 2)) / np.sqrt(d_k)  # (B, H, T, T)
+        if causal:
+            mask = np.triu(np.ones((T, T), dtype=bool), k=1)
+            scores = np.where(mask[None, None, :, :], -1e9, scores)
+
+        exp_s = np.exp(scores - np.max(scores, axis=-1, keepdims=True))
+        attn_weights = exp_s / np.sum(exp_s, axis=-1, keepdims=True)
+        context = attn_weights @ V  # (B, H, T, d_k)
+
+        # Merge heads back to (B, T, d_model)
+        merged = context.transpose(0, 2, 1, 3).reshape(B, T, D)
+        return merged @ self.W_O, attn_weights
+
+X_seq = np.random.default_rng(0).normal(size=(2, 5, 16))
+mha = ScratchMultiHeadSelfAttention(d_model=16, num_heads=4)
+out_seq, weights = mha.forward(X_seq, causal=True)
+print("MHA Output Shape:", out_seq.shape, "| Attention Matrix Shape:", weights.shape)
+print("Upper-triangle causal leakage check (should be 0.0):", float(np.sum(np.triu(weights[0, 0], k=1))))
+```
+
+::: {.callout-tip}
+#### Chapter 4 Key Takeaways
+1. **Why Multi-Head Beats Single-Head of Same Total Dimension:** Running $H=8$ heads with $d_k = d_{\text{model}}/8$ costs the exact same FLOPs as a single $d_{\text{model}}$-dimensional head, but allows different heads to attend simultaneously to distinct subspaces (e.g., Head 1 tracks syntactic subject-verb agreement while Head 2 tracks pronoun coreference).
+2. **Pre-LN vs. Post-LN Transformer Blocks:** Modern LLMs apply Layer Normalization *before* the sub-layer ($\mathbf{x} + \text{SubLayer}(\text{LN}(\mathbf{x}))$, called **Pre-LN**) rather than after, keeping the residual stream unattenuated from Layer $L$ to Layer $1$ and allowing stable training without long learning-rate warmups.
+3. **Generative Trilemma (VAE vs. GAN vs. Diffusion):** VAEs offer fast sampling and stable likelihood bounds but slightly blurry reconstructions; GANs offer fast, sharp single-step generation but suffer from adversarial instability and mode collapse; Diffusion models achieve both high sample fidelity and full mode coverage at the cost of iterative multi-step reverse sampling.
+:::
+
+### Day 4 Sample Problems & Worked Solutions
+
+1. **Problem 4.1 (Self-Attention vs. Feed-Forward Parameter Count):** For a Transformer layer with $d_{\text{model}} = 768$, $H = 12$ heads ($d_k = 64$), and MLP expansion ratio $d_{\text{ff}} = 4 d_{\text{model}} = 3072$ (ignoring biases), compute the exact parameter counts of the Multi-Head Self-Attention sub-layer vs. the Position-wise Feed-Forward Network (FFN).
+   - *Solution:* MHA has four $d_{\text{model}} \times d_{\text{model}}$ matrices ($\mathbf{W}_Q, \mathbf{W}_K, \mathbf{W}_V, \mathbf{W}_O$), totaling $4 \times 768^2 = 2,359,296$ parameters. The 2-layer FFN has $\mathbf{W}_1 \in \mathbb{R}^{768 \times 3072}$ and $\mathbf{W}_2 \in \mathbb{R}^{3072 \times 768}$, totaling $2 \times 768 \times 3072 = 4,718,592$ parameters—exactly **two-thirds** ($66.7\%$) of every standard Transformer block's parameters reside in the FFN layers!
+2. **Problem 4.2 (Closed-Form DDPM Forward Marginal):** Given $\beta_1 = 0.1$ and $\beta_2 = 0.2$, compute $\bar{\alpha}_2$ and write the exact Gaussian distribution $q(\mathbf{x}_2 \mid \mathbf{x}_0)$.
+   - *Solution:* $\alpha_1 = 0.9$, $\alpha_2 = 0.8 \implies \bar{\alpha}_2 = \alpha_1 \alpha_2 = 0.72$. Thus $q(\mathbf{x}_2 \mid \mathbf{x}_0) = \mathcal{N}\big(\sqrt{0.72}\,\mathbf{x}_0,\; 0.28\,\mathbf{I}\big)$.
+
+---
+
+# Day 5: Large Language Models & Applied Generative AI — Alignment, RAG, LoRA & Responsible AI
+
+## Chapter Introduction & The Modern LLM Lifecycle
+
+Building an industry-grade Large Language Model application proceeds through four distinct engineering stages:
+1. **Self-Supervised Pre-Training:** Optimizing next-token cross-entropy over trillions of tokens governed by compute-optimal scaling laws.
+2. **Post-Training Alignment (SFT + RLHF / DPO):** Transforming a raw document completer into a helpful, instruction-following assistant aligned with human preferences.
+3. **Knowledge Augmentation (Prompt Engineering & RAG):** Connecting frozen models to verifiable external corpora via dense vector indices ([FAISS](https://github.com/facebookresearch/faiss), Chroma) to eliminate hallucinations on private or rapidly changing data.
+4. **Parameter-Efficient Adaptation (LoRA / QLoRA) & Responsible AI:** Fine-tuning low-rank adapters on consumer GPUs while enforcing safety, fairness, and academic integrity guardrails.
+
+---
+
+## Autoregressive Pre-Training, Scaling Laws, Alignment & Decoding
+
+::: {#def-perplexity}
+#### Autoregressive Factorization & Perplexity (PPL)
+Given a token sequence $\mathbf{w} = (w_1, w_2, \dots, w_T)$ from vocabulary $V$, a causal LLM factorizes the joint probability via the chain rule $P_{\boldsymbol{\theta}}(\mathbf{w}) = \prod_{t=1}^T P_{\boldsymbol{\theta}}(w_t \mid w_1, \dots, w_{t-1})$. The **Perplexity** of model $P_{\boldsymbol{\theta}}$ on test sequence $\mathbf{w}$ is the exponentiated average negative log-likelihood per token:
+
+$$\text{PPL}(\mathbf{w}) = \exp\!\left(-\frac{1}{T}\sum_{t=1}^{T} \log P_{\boldsymbol{\theta}}(w_t \mid w_{<t})\right) = \left(\prod_{t=1}^{T} \frac{1}{P_{\boldsymbol{\theta}}(w_t \mid w_{<t})}\right)^{1/T}$$
+
+Intuitively, a perplexity of $12.0$ means the model is as uncertain at each step as if it were choosing uniformly among $12$ equally likely next tokens.
+:::
+
+### Chinchilla Compute-Optimal Scaling Laws
+
+Hoffmann et al. (*Chinchilla*, 2022) demonstrated that for a fixed pre-training compute budget $C \approx 6 N D$ FLOPs (where $N$ is non-embedding parameter count and $D$ is training tokens), test loss follows the parametric power law $L(N, D) = E + \frac{A}{N^\alpha} + \frac{B}{D^\beta}$ with $\alpha \approx \beta \approx 0.34$. Minimizing $L(N, D)$ subject to $6ND = C$ implies that **model parameters $N$ and training tokens $D$ should scale in equal proportion** ($D^* \approx 20 N$), explaining why smaller models trained on $2\text{T}$–$15\text{T}$ tokens (such as Llama-3-8B or Gemma-2-9B) outperform much larger under-trained models.
+
+### Post-Training Alignment: RLHF (PPO) vs. Direct Preference Optimization (DPO)
+
+Given a prompt $x$ and a pair of responses $(y_w, y_l)$ where human annotators prefer winner $y_w \succ y_l$ under the Bradley-Terry preference model $P(y_w \succ y_l \mid x) = \sigma\big(r(x, y_w) - r(x, y_l)\big)$:
+
+- **RLHF:** Fits a separate reward model $r_{\boldsymbol{\psi}}(x, y)$ and runs Proximal Policy Optimization (PPO) to maximize $\mathbb{E}_{y \sim \pi_{\boldsymbol{\theta}}}[r_{\boldsymbol{\psi}}(x, y)] - \beta D_{\text{KL}}(\pi_{\boldsymbol{\theta}}(y\mid x) \parallel \pi_{\text{ref}}(y\mid x))$.
+- **Direct Preference Optimization (DPO — Rafailov et al., 2023):** Uses the analytical closed-form relationship between the optimal policy $\pi^*$ and ground-truth reward $r(x, y) = \beta \log \frac{\pi^*(y\mid x)}{\pi_{\text{ref}}(y\mid x)} + \beta \log Z(x)$ to optimize the policy $\pi_{\boldsymbol{\theta}}$ **directly** via binary cross-entropy without training a separate reward model or running RL:
+
+$$\mathcal{L}_{\text{DPO}}(\pi_{\boldsymbol{\theta}}; \pi_{\text{ref}}) = -\mathbb{E}_{(x, y_w, y_l)}\!\left[\log \sigma\!\left(\beta \log \frac{\pi_{\boldsymbol{\theta}}(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_{\boldsymbol{\theta}}(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right]$$
+
+### Decoding Strategies: Greedy, Temperature, Top-$k$ & Nucleus (Top-$p$)
+
+::: {#exm-decoding-math}
+#### Worked Example: Temperature Scaling, Top-$k$, and Top-$p$ (Nucleus) Sampling
+Suppose at step $t$, a 4-token vocabulary $V = \{\text{"Paris"}, \text{"Lyon"}, \text{"France"}, \text{"pizza"}\}$ has raw logits $\mathbf{z} = [4.0,\, 2.0,\, 1.0,\, 0.0]$.
+
+1. **Standard Softmax ($\tau = 1.0$):** $e^{\mathbf{z}} \approx [54.60,\, 7.39,\, 2.72,\, 1.00]$ (sum $= 65.71$), giving probabilities $\mathbf{p}(\tau=1) \approx [0.831,\, 0.112,\, 0.041,\, 0.015]$.
+2. **Cool Temperature ($\tau = 0.5$):** Scaled logits $\mathbf{z}/0.5 = [8.0,\, 4.0,\, 2.0,\, 0.0]$, giving $\mathbf{p}(\tau=0.5) \approx [0.979,\, 0.018,\, 0.002,\, 0.0003]$ (sharpened toward greedy argmax).
+3. **Top-$k$ ($k = 2$) at $\tau = 1.0$:** Keep only the top $2$ tokens $\{\text{"Paris"}, \text{"Lyon"}\}$ and renormalize: $p_{\text{Paris}} = \frac{0.831}{0.831 + 0.112} = 0.881$, $p_{\text{Lyon}} = 0.119$.
+4. **Top-$p$ / Nucleus ($p = 0.90$) at $\tau = 1.0$:** Sort descending; cumulative sums are $[0.831,\, 0.943,\, 0.985,\, 1.000]$. The smallest prefix exceeding $0.90$ is the first two tokens ($0.943 \ge 0.90$), so `"France"` and `"pizza"` are truncated.
+:::
+
+---
+
+## Prompt Engineering, RAG & Parameter-Efficient Fine-Tuning (LoRA / QLoRA)
+
+### When to Use Prompting vs. RAG vs. Fine-Tuning
+
+| Decision Dimension | Prompt Engineering (In-Context) | Retrieval-Augmented Generation (RAG) | Fine-Tuning (LoRA / QLoRA) |
+| :--- | :--- | :--- | :--- |
+| **Primary Goal** | Steer reasoning format, persona, or JSON schema at zero training cost | Inject dynamic, verifiable external facts with source citations | Adapt style, domain jargon, compact edge latency, or specialized task syntax |
+| **Knowledge Freshness** | Limited to context window ($4\text{K}$–$128\text{K}$ tokens) | Instant updates by adding new chunks to [FAISS](https://github.com/facebookresearch/faiss) / Chroma | Static after training; prone to hallucinating unverified facts |
+| **Compute & Storage** | $0$ GPU training hours | Embedding pass + vector index ($\sim$MBs) | 1–4 hours on a single T4/A100 GPU; adapter weights $\sim 10$–$50\text{MB}$ |
+
+### Mathematical Proof of LoRA Parameter Compression & Zero-Initialization Stability
+
+::: {#prp-lora-savings}
+#### Parameter Reduction Factor & Identity Preservation in LoRA
+Let $\mathbf{W}_0 \in \mathbb{R}^{d \times k}$ be a frozen pre-trained weight matrix, and let its low-rank update be $\Delta \mathbf{W} = \frac{\alpha}{r}\mathbf{B}\mathbf{A}$ with $\mathbf{B} \in \mathbb{R}^{d \times r}$ and $\mathbf{A} \in \mathbb{R}^{r \times k}$ where $r \ll \min(d, k)$.
+1. The ratio of trainable LoRA parameters to full-matrix parameters is $\frac{r(d + k)}{d \cdot k}$. For a square projection $d = k = 4096$ and rank $r = 8$, LoRA trains only $\frac{8(8192)}{16,777,216} = \frac{1}{256} \approx 0.39\%$ of the parameters.
+2. Initializing $\mathbf{A} \sim \mathcal{N}(0, \sigma^2)$ and $\mathbf{B} = \mathbf{0}$ guarantees $\Delta \mathbf{W}^{(0)} = \mathbf{0}$ (preserving the exact pre-trained forward pass at step $0$) while ensuring $\nabla_{\mathbf{B}}\mathcal{L} = \frac{\alpha}{r}(\nabla_{\mathbf{h}}\mathcal{L})(\mathbf{A}\mathbf{x})^\top \ne \mathbf{0}$ so learning begins immediately on step $1$.
+:::
+
+*Proof.* At $t=0$, $\mathbf{B}=\mathbf{0} \implies \mathbf{B}\mathbf{A}\mathbf{x} = \mathbf{0}$, so $\mathbf{h} = \mathbf{W}_0\mathbf{x}$. By the matrix chain rule, $\nabla_{\mathbf{B}}\mathcal{L} = \frac{\alpha}{r}\boldsymbol{\delta}_{\mathbf{h}}(\mathbf{A}\mathbf{x})^\top$ and $\nabla_{\mathbf{A}}\mathcal{L} = \frac{\alpha}{r}(\mathbf{B}^\top \boldsymbol{\delta}_{\mathbf{h}})\mathbf{x}^\top$. Because $\mathbf{A} \ne \mathbf{0}$, $\nabla_{\mathbf{B}}\mathcal{L} \ne \mathbf{0}$ on step $1$, updating $\mathbf{B}^{(1)} \ne \mathbf{0}$, which in turn makes $\nabla_{\mathbf{A}}\mathcal{L} \ne \mathbf{0}$ on step $2$. (If both $\mathbf{A}$ and $\mathbf{B}$ were initialized to $\mathbf{0}$, both gradients would remain identically $\mathbf{0}$ forever—a saddle point.) **QLoRA** further quantizes the frozen base matrix $\mathbf{W}_0$ to 4-bit NormalFloat (`NF4`) with double quantization while keeping $\mathbf{A}, \mathbf{B}$ in `BFloat16`, reducing memory footprint by $4\times$. $\blacksquare$
+
+### From-Scratch Python Implementation: Complete LLM Decoding Engine (Temperature, Top-$k$, Top-$p$) & LoRA Adapter
+
+```python
+import numpy as np
+
+def sample_next_token_scratch(
+    logits: np.ndarray,
+    temperature: float = 1.0,
+    top_k: int = 0,
+    top_p: float = 1.0,
+    rng: np.random.Generator = None,
+) -> Tuple[int, np.ndarray]:
+    """
+    From-scratch autoregressive token sampler implementing greedy, temperature,
+    top-k, and nucleus (top-p) filtering on raw vocabulary logits.
+    """
+    if rng is None:
+        rng = np.random.default_rng(42)
+    if temperature <= 1e-8:
+        # Greedy argmax decoding
+        idx = int(np.argmax(logits))
+        one_hot = np.zeros_like(logits, dtype=float)
+        one_hot[idx] = 1.0
+        return idx, one_hot
+
+    scaled = np.array(logits, dtype=np.float64) / temperature
+
+    # 1. Top-k filtering
+    if top_k > 0 and top_k < len(scaled):
+        kth_val = np.partition(scaled, -top_k)[-top_k]
+        scaled = np.where(scaled < kth_val, -1e12, scaled)
+
+    # Convert to probabilities via numerically stable softmax
+    exp_z = np.exp(scaled - np.max(scaled))
+    probs = exp_z / np.sum(exp_z)
+
+    # 2. Top-p (Nucleus) filtering
+    if 0.0 < top_p < 1.0:
+        sort_idx = np.argsort(probs)[::-1]
+        sorted_probs = probs[sort_idx]
+        cum_probs = np.cumsum(sorted_probs)
+        # Mask out tokens where cumulative probability BEFORE including the token already >= top_p
+        cutoff_mask = (cum_probs - sorted_probs) >= top_p
+        sorted_probs[cutoff_mask] = 0.0
+        probs = np.zeros_like(probs)
+        probs[sort_idx] = sorted_probs
+        probs /= np.sum(probs)
+
+    chosen_id = int(rng.choice(len(probs), p=probs))
+    return chosen_id, probs
+
+vocab = ["Paris", "Lyon", "France", "pizza"]
+raw_logits = np.array([4.0, 2.0, 1.0, 0.0])
+tok_id, dist = sample_next_token_scratch(raw_logits, temperature=0.8, top_k=3, top_p=0.92)
+print("Filtered Nucleus Distribution:", dict(zip(vocab, np.round(dist, 4))), "-> Sampled:", vocab[tok_id])
+```
+
+---
+
+## Responsible AI, AI Agents & Academic Integrity in Engineering Education
+
+1. **AI Agents & ReAct Loop (Reason + Act):** An LLM agent extends static generation by alternating **Thought** (chain-of-thought decomposition), **Action** (invoking a structured tool/API such as a Python interpreter, [FAISS](https://github.com/facebookresearch/faiss) search, or calculator via JSON schema), and **Observation** (appending tool output back into the context window).
+2. **Bias, Privacy & Copyright Guardrails:** Pre-trained corpora reflect historical demographic biases; deploying LLMs in student grading, admissions, or clinical triage requires subgroup fairness audits (Equal Opportunity difference $\Delta \text{TPR}$ across groups) and PII scrubbing before indexing documents in RAG vector stores.
+3. **Pedagogical Design for AI-Assisted Classrooms:** Rather than banning LLMs on take-home coding assignments, structure assessments around **oral code defenses**, **from-scratch NumPy derivations**, and **local dataset ablations** where students must explain *why* changing a hyperparameter or loss weight alters the confusion matrix.
+
+::: {.callout-tip}
+#### Chapter 5 Key Takeaways
+1. **RAG vs. Fine-Tuning Rule of Thumb:** Use **RAG** when the model needs access to verifiable, citable facts that change over time; use **LoRA Fine-Tuning** when you need to change the model's behavioral style, output schema, or latency profile on a specialized task.
+2. **Why DPO Replaced PPO in Many Open-Weight Pipelines:** DPO eliminates the need to fit a separate reward model or sample online trajectories with actor-critic value networks during training, optimizing preference alignment directly via a stable binary cross-entropy loss.
+3. **Evaluation of RAG Pipelines (The RAG Triad):** Always evaluate RAG across three distinct axes: **Context Relevance** (did FAISS retrieve the right chunk?), **Groundedness / Faithfulness** (did the LLM stick strictly to the retrieved chunk without hallucinating?), and **Answer Relevance** (did the response actually address the user's question?).
+:::
+
+### Day 5 Sample Problems & Worked Solutions
+
+1. **Problem 5.1 (VRAM Footprint of Full Fine-Tuning vs. QLoRA):** Calculate the approximate GPU memory required solely to store model weights, gradients, and Adam optimizer states ($\mathbf{m}, \mathbf{v}$) when full-fine-tuning a 7-Billion parameter LLM in FP16 (2 bytes/param) with FP32 Adam states (4 bytes/param each), and compare it against 4-bit QLoRA with $1\%$ trainable LoRA parameters.
+   - *Solution:* Full fine-tuning requires $2\text{B}$ (weights) $+ 2\text{B}$ (gradients) $+ 4\text{B}$ (Adam $\mathbf{m}$) $+ 4\text{B}$ (Adam $\mathbf{v}$) $+ 4\text{B}$ (FP32 master weights) $= 16\text{ bytes/param} \times 7\times 10^9 \approx 112\text{ GB}$ VRAM (exceeding an 80GB A100 even before activations!). Under 4-bit QLoRA ($0.5\text{ bytes/param}$ base weights + $1\%$ trainable adapters), base weights take $7\times 10^9 \times 0.5 \approx 3.5\text{ GB}$, and the $7\times 10^7$ LoRA parameters take $7\times 10^7 \times 16 \approx 1.12\text{ GB}$, totaling **$\sim 4.6\text{ GB}$**—easily fitting on a free 16GB Google Colab T4 GPU.
+2. **Problem 5.2 (Perplexity Under Token Split):** If a sub-word tokenizer splits a rare medical term into $3$ tokens with conditional probabilities $P(w_1) = 0.2$, $P(w_2 \mid w_1) = 0.5$, and $P(w_3 \mid w_1, w_2) = 0.8$, compute the sequence probability and per-token perplexity of this 3-token span.
+   - *Solution:* Joint probability $P(w_1, w_2, w_3) = 0.2 \times 0.5 \times 0.8 = 0.08$. Per-token perplexity is $(0.08)^{-1/3} = (12.5)^{1/3} \approx 2.321$.

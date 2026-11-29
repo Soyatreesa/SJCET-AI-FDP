@@ -1,0 +1,976 @@
+# Day 6 Complete Hands-On Master Guide: Keras vs. PyTorch & Step-by-Step Implementation {#sec-day6-master}
+
+## Preface: How This Hands-On Textbook Is Designed {.unnumbered}
+
+Unlike a conventional student worksheet that hands out pre-built recipes, this textbook is written for **faculty members, researchers, and advanced educators** who want to build every concept from Days 1 to 5 of the FDP (**Machine Learning: From Fundamentals to Emerging AI**) from the ground up—and then carry this exact document into their own classrooms to teach undergraduate and postgraduate students.
+
+We follow a deliberate, classical textbook progression:
+
+1. **Chapter 1 — The Framework Crossroads (Pure Python $\to$ TensorFlow + Keras vs. PyTorch):** We begin with a simple binary classification problem and implement the *exact same neural network* three ways side by side: (a) pure `NumPy` matrix calculus, (b) the high-level declarative [**TensorFlow + Keras** API](https://www.tensorflow.org/guide/keras/sequential_model) (`Sequential` / `Functional` + `model.compile()` + `model.fit()`), and (c) the explicit object-oriented [**PyTorch** API](https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html) (`nn.Module` + `autograd` + explicit training loop). We then compare both frameworks rigorously and explain **why PyTorch is the clear first choice for academic research and graduate thesis supervision**.
+2. **Chapter 2 — Day 1 & Day 2 Hands-On (Classical & Advanced ML in PyTorch and Scikit-Learn):** Step-by-step PyTorch tensor regression, logistic classification, custom `Dataset`/`DataLoader` pipelines, kernel SVM/tree comparisons, and PCA dimensionality reduction, scaling to the [Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn) dataset.
+3. **Chapter 3 — Day 3 Hands-On (Deep Learning, CNNs, Transfer Learning & Sequences in PyTorch):** Line-by-line construction of Multilayer Perceptrons, Convolutional Neural Networks on [Torchvision CIFAR-10](https://docs.pytorch.org/vision/stable/datasets.html), diagnosing and curing overfitting, Transfer Learning with `ResNet-18` on [Chest X-Ray Pneumonia](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia), and Bidirectional LSTMs/GRUs on [IMDB 50K Movie Reviews](https://www.kaggle.com/datasets/lakshmi25npathi/imdb-dataset-of-50k-movie-reviews).
+4. **Chapter 4 — Day 4 Hands-On (Transformers, Self-Attention, Autoencoders, VAEs & GANs in PyTorch):** Implementing Scaled Dot-Product and Multi-Head Self-Attention (`nn.Module`) from scratch, building a mini Transformer Encoder classifier, and training both a Variational Autoencoder (with the reparameterization trick) and a DCGAN on [Torchvision MNIST](https://docs.pytorch.org/vision/stable/datasets.html).
+5. **Chapter 5 — Day 5 Hands-On (LLMs, Prompting, FAISS RAG, LoRA Fine-Tuning & Gradio Deployment in PyTorch):** Implementing a `LoRALinear` parameter-efficient fine-tuning layer in pure PyTorch, building an L2-normalized [FAISS](https://github.com/facebookresearch/faiss) dense retrieval engine benchmarked on [SQuAD](https://huggingface.co/datasets/rajpurkar/squad), and wrapping it into an interactive Gradio web application.
+
+---
+
+## Section 6.1 — The Framework Crossroads — Pure Python, TensorFlow + Keras, and PyTorch Side by Side
+
+## Why Start by Comparing Frameworks?
+
+When faculty design a new Machine Learning or Deep Learning laboratory course, the very first architectural question is: *"Should we teach students using TensorFlow + Keras, or should we teach them using PyTorch?"*
+
+To answer this question scientifically rather than by opinion, let us take one canonical non-linear classification problem—separating two interleaving crescent moons ([`make_moons`](https://scikit-learn.org/stable/datasets/sample_generators.html) in $\mathbb{R}^2$) using a 2-layer Neural Network ($2 \to 16 \to 1$) with ReLU hidden units and a Sigmoid output—and implement it **side by side** in both frameworks.
+
+### Mathematical Specification of Our Benchmark Experiment
+
+Given input matrix $\mathbf{X} \in \mathbb{R}^{n \times 2}$ and binary labels $\mathbf{y} \in \{0, 1\}^n$, our benchmark network computes:
+
+$$\begin{aligned}
+\mathbf{H} &= \text{ReLU}\big(\mathbf{X}\mathbf{W}_1 + \mathbf{b}_1\big), \qquad &&\mathbf{W}_1 \in \mathbb{R}^{2 \times 16},\; \mathbf{b}_1 \in \mathbb{R}^{16} \\
+\hat{\mathbf{p}} &= \sigma\big(\mathbf{H}\mathbf{W}_2 + \mathbf{b}_2\big), \qquad &&\mathbf{W}_2 \in \mathbb{R}^{16 \times 1},\; \mathbf{b}_2 \in \mathbb{R}^{1} \\
+\mathcal{L}(\boldsymbol{\theta}) &= -\frac{1}{n}\sum_{i=1}^{n} \Big[y_i \log(\hat{p}_i) + (1 - y_i)\log(1 - \hat{p}_i)\Big]
+\end{aligned}$$
+
+Count the trainable parameters before writing code:
+- Layer 1 (`2 -> 16`): $(2 \times 16) + 16 = 48$ parameters.
+- Layer 2 (`16 -> 1`): $(16 \times 1) + 1 = 17$ parameters.
+- **Total:** $48 + 17 = 65$ trainable parameters.
+
+---
+
+## Step 1: Generating the Shared Benchmark Dataset in Python
+
+Every experiment in a reproducible classroom must lock random seeds first so that every student workstation observes the exact same initial loss.
+
+```python
+import numpy as np
+from sklearn.datasets import make_moons
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+# 1. Generate 600 non-linearly separable points in R^2
+X_raw, y_raw = make_moons(n_samples=600, noise=0.20, random_state=42)
+
+# 2. Split into 80% Training (480 samples) and 20% Test (120 samples)
+X_train_raw, X_test_raw, y_train, y_test = train_test_split(
+    X_raw, y_raw, test_size=0.20, stratify=y_raw, random_state=42
+)
+
+# 3. Standardize strictly using training moments (Zero Data Leakage!)
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train_raw).astype(np.float32)
+X_test = scaler.transform(X_test_raw).astype(np.float32)
+y_train_f32 = y_train.astype(np.float32).reshape(-1, 1)
+y_test_f32 = y_test.astype(np.float32).reshape(-1, 1)
+
+print(f"Training matrix shape : {X_train.shape} | Class balance: {np.mean(y_train):.2f}")
+print(f"Testing matrix shape  : {X_test.shape}  | Class balance: {np.mean(y_test):.2f}")
+```
+
+---
+
+## Step 2: Method A — The TensorFlow + Keras Backend Approach
+
+### Philosophy of the TensorFlow + Keras API
+
+[**TensorFlow + Keras**](https://www.tensorflow.org/guide/keras) follows a **declarative, high-level abstraction** philosophy (*"progressive disclosure of complexity"*). You declare a stack of layers via [`tf.keras.Sequential`](https://www.tensorflow.org/guide/keras/sequential_model) (or a directed acyclic graph of symbolic tensors via the [Keras Functional API](https://www.tensorflow.org/guide/keras/functional_api)), bind the optimizer and loss function once in `model.compile()`, and hand control of the training loop over to `model.fit()`.
+
+```python
+import tensorflow as tf
+from tensorflow import keras
+from tensorflow.keras import layers
+
+tf.random.set_seed(42)
+
+# ---------------------------------------------------------------------------
+# A1. Keras Sequential API (Linear Stack of Layers)
+# ---------------------------------------------------------------------------
+keras_seq_model = keras.Sequential([
+    layers.Input(shape=(2,), name="input_features"),
+    layers.Dense(16, activation="relu", name="hidden_relu"),
+    layers.Dense(1, activation="sigmoid", name="output_sigmoid"),
+], name="Moons_Keras_Sequential")
+
+# ---------------------------------------------------------------------------
+# A2. Keras Functional API (Symbolic Graph of Layers: inputs -> outputs)
+# ---------------------------------------------------------------------------
+inputs = keras.Input(shape=(2,), name="func_input")
+x = layers.Dense(16, activation="relu", name="func_hidden")(inputs)
+outputs = layers.Dense(1, activation="sigmoid", name="func_output")(x)
+keras_func_model = keras.Model(inputs=inputs, outputs=outputs, name="Moons_Keras_Functional")
+
+# ---------------------------------------------------------------------------
+# A3. Compile & Fit (The Black-Box Engine Loop)
+# ---------------------------------------------------------------------------
+keras_seq_model.compile(
+    optimizer=keras.optimizers.Adam(learning_rate=0.05),
+    loss="binary_crossentropy",
+    metrics=["accuracy"],
+)
+
+# Train for 50 epochs with batch size 32
+history_keras = keras_seq_model.fit(
+    X_train, y_train_f32,
+    validation_data=(X_test, y_test_f32),
+    epochs=50,
+    batch_size=32,
+    verbose=0,
+)
+
+loss_k, acc_k = keras_seq_model.evaluate(X_test, y_test_f32, verbose=0)
+print(f"[TensorFlow + Keras] Total Params: {keras_seq_model.count_params()} | Test Loss: {loss_k:.4f} | Test Acc: {acc_k:.4f}")
+```
+
+### Line-by-Line Analysis of What Keras Just Did
+
+1. **Implicit Input Shape Inference:** In `layers.Dense(16, activation="relu")`, notice that we only specified the *output* units (`16`), not the input dimension (`2`). Keras delays allocating the weight matrix $\mathbf{W}_1 \in \mathbb{R}^{2 \times 16}$ until the first tensor of shape `(batch, 2)` flows through `layers.Input(shape=(2,))`.
+2. **Bundled Activation:** Passing `activation="relu"` inside `Dense` fuses the affine transformation $\mathbf{X}\mathbf{W}_1 + \mathbf{b}_1$ and the non-linearity $\max(0, \cdot)$ into one opaque layer object.
+3. **Hidden Optimization Mechanics:** Calling `keras_seq_model.fit(...)` hides five critical steps inside Keras's internal C++/graph engine: mini-batch slicing, forward propagation, loss computation, reverse-mode differentiation (`GradientTape`), and parameter updates.
+
+---
+
+## Step 3: Method B — The PyTorch Object-Oriented (`nn.Module` + `Autograd`) Approach
+
+### Philosophy of the PyTorch API
+
+[**PyTorch**](https://docs.pytorch.org/tutorials/beginner/basics/intro.html) follows an **imperative, define-by-run (dynamic computation graph)** philosophy. Every neural network is a standard Python class inheriting from [`torch.nn.Module`](https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html) with two transparent methods:
+- `__init__(self)`: Instantiates the learnable layers and buffers (`self.fc1 = nn.Linear(2, 16)`), where both `in_features` and `out_features` are stated explicitly upfront.
+- `forward(self, x)`: Defines in plain Python how an input tensor `x` transforms into the output tensor. As `forward(x)` executes, [`torch.autograd`](https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html) builds the directed acyclic computation graph on the fly.
+
+```python
+import torch
+import torch.nn as nn
+from torch.utils.data import TensorDataset, DataLoader
+
+torch.manual_seed(42)
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+# ---------------------------------------------------------------------------
+# B1. Wrap NumPy Arrays in PyTorch Tensors & DataLoader
+# ---------------------------------------------------------------------------
+train_ds = TensorDataset(torch.from_numpy(X_train), torch.from_numpy(y_train_f32))
+test_ds = TensorDataset(torch.from_numpy(X_test), torch.from_numpy(y_test_f32))
+train_loader = DataLoader(train_ds, batch_size=32, shuffle=True)
+
+# ---------------------------------------------------------------------------
+# B2. Define the Architecture Explicitly via nn.Module
+# ---------------------------------------------------------------------------
+class MoonsPyTorchNet(nn.Module):
+    def __init__(self, in_features: int = 2, hidden_units: int = 16):
+        super().__init__()
+        # Explicit (in_features, out_features) dimensions
+        self.fc1 = nn.Linear(in_features, hidden_units)
+        self.relu = nn.ReLU()
+        self.fc2 = nn.Linear(hidden_units, 1)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h = self.relu(self.fc1(x))
+        logits = self.fc2(h)  # Return raw logits for numerical stability
+        return logits
+
+pytorch_model = MoonsPyTorchNet().to(device)
+total_params = sum(p.numel() for p in pytorch_model.parameters() if p.requires_grad)
+
+# ---------------------------------------------------------------------------
+# B3. Explicit 5-Step PyTorch Training Loop
+# ---------------------------------------------------------------------------
+# Use BCEWithLogitsLoss (combines Sigmoid + BCE using the log-sum-exp trick)
+criterion = nn.BCEWithLogitsLoss()
+optimizer = torch.optim.Adam(pytorch_model.parameters(), lr=0.05)
+
+for epoch in range(50):
+    pytorch_model.train()
+    for xb, yb in train_loader:
+        xb, yb = xb.to(device), yb.to(device)
+
+        # Step 1: Clear gradients accumulated from the previous mini-batch
+        optimizer.zero_grad()
+
+        # Step 2: Forward pass (builds dynamic autograd graph)
+        logits = pytorch_model(xb)
+
+        # Step 3: Evaluate scalar objective L(theta)
+        loss = criterion(logits, yb)
+
+        # Step 4: Reverse-mode automatic differentiation (populates param.grad)
+        loss.backward()
+
+        # Step 5: Update parameters: theta <- theta - lr * grad
+        optimizer.step()
+
+# ---------------------------------------------------------------------------
+# B4. Evaluation Mode with Autograd Disabled
+# ---------------------------------------------------------------------------
+pytorch_model.eval()
+with torch.no_grad():
+    X_t = torch.from_numpy(X_test).to(device)
+    y_t = torch.from_numpy(y_test_f32).to(device)
+    test_logits = pytorch_model(X_t)
+    loss_pt = criterion(test_logits, y_t).item()
+    preds_pt = (torch.sigmoid(test_logits) >= 0.5).float()
+    acc_pt = (preds_pt == y_t).float().mean().item()
+
+print(f"[PyTorch nn.Module]  Total Params: {total_params} | Test Loss: {loss_pt:.4f} | Test Acc: {acc_pt:.4f}")
+```
+
+---
+
+## Step 4: Head-to-Head Comparison — TensorFlow + Keras vs. PyTorch
+
+| Architectural Dimension | TensorFlow + Keras (`tf.keras`) | PyTorch (`torch.nn` + `autograd`) | Pedagogical & Research Verdict |
+| :--- | :--- | :--- | :--- |
+| **Computation Graph Paradigm** | Historically static graph (`tf.function` / XLA trace compilation); eager by default in TF 2.x but compiled behind `@tf.function` | Native **Dynamic Graph (Define-by-Run)** built fresh on every `forward()` call (with optional `torch.compile`) | **PyTorch wins for debugging:** Standard Python `pdb`, `print()`, and `if/else` loops inspect tensors directly mid-pass |
+| **Layer Dimension Specification** | Implicit (`layers.Dense(16)` infers input shape lazily on first call) | Explicit (`nn.Linear(2, 16)` states both `in_features` and `out_features`) | **PyTorch wins for teaching:** Students must track exact matrix dimensions $(B, D_{\text{in}}) \times (D_{\text{in}}, D_{\text{out}})$ |
+| **Training Loop Visibility** | Abstracted inside `model.compile()` + `model.fit()` (custom loops require rewriting `train_step` with `tf.GradientTape`) | Explicit 5-line loop (`zero_grad` $\to$ `forward` $\to$ `loss` $\to$ `backward` $\to$ `step`) | **PyTorch wins for first principles:** Every line of code corresponds 1-to-1 to a mathematical step in gradient descent |
+| **Custom Research Losses & Multi-Model Loops (GANs, RL, PDEs, Gated Attention)** | Requires subclassing `keras.Model` and managing multiple `GradientTape(persistent=True)` contexts | Native and effortless—call `loss_G.backward()` and `opt_G.step()` followed by `loss_D.backward()` and `opt_D.step()` | **PyTorch dominates research:** Alternating optimization, custom gate attributions, and gradient penalties take 3 lines of Python |
+| **Research Ecosystem (Hugging Face, TIMM, ArXiv Code Releases)** | Legacy support; many modern LLM/diffusion libraries dropped `TFPreTrainedModel` | $>85\%$ of NeurIPS, ICML, ICLR, CVPR, and MICCAI papers release official code **exclusively in PyTorch** | **PyTorch is the lingua franca of AI research** |
+
+::: {.callout-important}
+#### Why PyTorch Is the Best Fit for Academic Research & Teaching (And Why We Use It for the Rest of Day 6)
+1. **Zero Gap Between Equation and Code:** When you invent a novel activation gate, a custom medical image segmentation loss (such as Dice + Focal loss or Gate-Effect Attribution), or a Low-Rank Adaptation (`LoRA`) layer, PyTorch lets you write the equation directly inside `forward(self, x)` using standard tensor algebra, and `autograd` differentiates it automatically.
+2. **Transparent Gradient Inspection:** Because gradients live directly in `param.grad` between `loss.backward()` and `optimizer.step()`, students and researchers can inspect gradient norms, apply gradient clipping (`clip_grad_norm_`), or freeze subsets of layers in one line of code.
+3. **Universal Research Ecosystem:** Every modern frontier tool covered in Days 3 to 5—[`torchvision`](https://docs.pytorch.org/vision/stable/datasets.html), Hugging Face `transformers`, `peft` (LoRA/QLoRA), and `sentence-transformers`—is built natively around `torch.nn.Module`.
+:::
+
+::: {.callout-note}
+#### Crucial PyTorch Rule: Why Must We Call `optimizer.zero_grad()` Every Step?
+By design, `loss.backward()` in PyTorch **accumulates (adds)** newly computed gradients into the existing `.grad` buffer (`param.grad += new_grad`). PyTorch does this intentionally to support **Gradient Accumulation** (simulating a batch size of 128 on a small GPU by running four micro-batches of 32 before calling `optimizer.step()`), recurrent Backpropagation Through Time, and multi-task loss sums. In standard mini-batch training, forgetting `optimizer.zero_grad()` corrupts the update direction with stale gradients from old batches!
+:::
+
+---
+
+## Section 6.2 — Day 1 & Day 2 Hands-On in PyTorch — Regression, Classification, Ensembles & PCA
+
+Now that we have established **why** PyTorch is our primary framework, let us systematically implement every core concept from **Day 1 (Foundations of ML)** and **Day 2 (Advanced ML)** in PyTorch and `scikit-learn`, explaining every single step.
+
+## Hands-On 2.1: From Raw `torch.autograd` to `nn.Module` Linear & Ridge Regression (Day 1 Topic)
+
+Before using `nn.Linear`, every student should watch `torch.autograd` compute exact partial derivatives on raw tensors with `requires_grad=True`.
+
+```python
+import torch
+
+# 1. Create synthetic regression data: y = 3.5 * x1 - 2.0 * x2 + 1.2 + noise
+torch.manual_seed(42)
+N = 200
+X_reg = torch.randn(N, 2)
+true_w = torch.tensor([[3.5], [-2.0]])
+true_b = 1.2
+y_reg = X_reg @ true_w + true_b + 0.15 * torch.randn(N, 1)
+
+# 2. Initialize raw parameter tensors with requires_grad=True
+w = torch.zeros(2, 1, requires_grad=True)
+b = torch.zeros(1, requires_grad=True)
+lr = 0.1
+reg_lambda = 0.01  # L2 Ridge penalty
+
+for step in range(150):
+    # Forward pass: predictions and Ridge MSE loss
+    y_hat = X_reg @ w + b
+    mse_loss = torch.mean((y_hat - y_reg) ** 2)
+    ridge_loss = mse_loss + reg_lambda * torch.sum(w ** 2)
+
+    # Compute d(ridge_loss)/dw and d(ridge_loss)/db via reverse-mode autodiff
+    ridge_loss.backward()
+
+    # Update parameters inside torch.no_grad() so the update itself isn't recorded in the graph
+    with torch.no_grad():
+        w -= lr * w.grad
+        b -= lr * b.grad
+        # Manually zero the gradients for the next iteration
+        w.grad.zero_()
+        b.grad.zero_()
+
+print(f"Learned weights: w = {w.detach().ravel().tolist()} (True: [3.5, -2.0])")
+print(f"Learned bias   : b = {b.item():.4f} (True: 1.2000)")
+```
+
+### Step-by-Step Pedagogical Explanation
+1. **`requires_grad=True`:** Tells PyTorch to attach a `grad_fn` tape to every arithmetic operation involving `w` and `b`.
+2. **`with torch.no_grad():` during weight update:** The parameter update $\mathbf{w} \leftarrow \mathbf{w} - \eta \nabla_{\mathbf{w}}\mathcal{L}$ is an optimizer mutating step, not part of the forward model equation. Wrapping it in `torch.no_grad()` prevents `autograd` from tracking the subtraction.
+3. **`w.grad.zero_()`:** In PyTorch, any method ending with an underscore (`_`) modifies the tensor **in-place** without allocating new memory.
+
+---
+
+## Hands-On 2.2: Principal Component Analysis (PCA) Using `torch.linalg.svd` (Day 2 Topic)
+
+In Day 2, faculty studied dimensionality reduction via PCA. Let us implement PCA in pure PyTorch using Singular Value Decomposition (`torch.linalg.svd`) so it can run directly on GPU tensors.
+
+```python
+import torch
+
+def pytorch_pca_svd(X: torch.Tensor, k: int = 2):
+    """
+    Exact PCA in PyTorch via Singular Value Decomposition:
+    X_centered = U @ diag(S) @ Vh
+    """
+    # Step 1: Center features to zero mean
+    mean = X.mean(dim=0, keepdim=True)
+    X_c = X - mean
+
+    # Step 2: Thin SVD
+    U, S, Vh = torch.linalg.svd(X_c, full_matrices=False)
+
+    # Step 3: Sample eigenvalues of covariance matrix are S^2 / (n - 1)
+    n = X.shape[0]
+    eigenvalues = (S ** 2) / (n - 1)
+    explained_variance_ratio = eigenvalues[:k] / eigenvalues.sum()
+
+    # Step 4: Project data onto top-k right singular vectors (rows of Vh)
+    V_k = Vh[:k, :].T  # shape (d, k)
+    Z = X_c @ V_k      # shape (n, k)
+    return Z, explained_variance_ratio, V_k
+
+# Test on a correlated 5-dimensional tensor
+X_5d = torch.randn(300, 2) @ torch.randn(2, 5) + 0.1 * torch.randn(300, 5)
+Z_2d, evr, components = pytorch_pca_svd(X_5d, k=2)
+print("Projected shape:", Z_2d.shape)
+print("Explained variance ratio of top 2 PCs:", [round(v, 4) for v in evr.tolist()])
+```
+
+---
+
+## Hands-On 2.3: End-to-End Tabular Pipeline & PyTorch Comparison on Kaggle Telco Customer Churn (Days 1 & 2 Capstone)
+
+For structured tabular data with missing strings, categorical columns, and class imbalance (such as the [Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn) dataset), we first build a leakage-free `scikit-learn` `ColumnTransformer` preprocessor, benchmark **Gradient Boosting / Random Forest / RBF SVM** (Day 2), and then feed the exact same preprocessed matrix into a **Class-Weighted PyTorch Tabular MLP**.
+
+```python
+import numpy as np
+import pandas as pd
+import torch
+import torch.nn as nn
+from torch.utils.data import TensorDataset, DataLoader
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.svm import SVC
+from sklearn.metrics import roc_auc_score, average_precision_score, f1_score
+import os
+
+# 1. Load Kaggle Telco Churn CSV if present, else synthesize an exact structural mirror
+csv_path = "datasets/WA_Fn-UseC_-Telco-Customer-Churn.csv"
+if os.path.exists(csv_path):
+    df = pd.read_csv(csv_path)
+    df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce")
+    y_all = (df["Churn"] == "Yes").astype(int).values
+    X_df = df.drop(columns=["customerID", "Churn"])
+else:
+    # Self-contained fallback so this script runs out-of-the-box in any classroom
+    X_num, y_all = make_classification(
+        n_samples=2000, n_features=10, n_informative=6, weights=[0.735, 0.265], random_state=42
+    )
+    X_df = pd.DataFrame(X_num, columns=[f"num_{i}" for i in range(10)])
+    X_df["Contract"] = np.where(X_df["num_0"] > 0.5, "Two year", "Month-to-month")
+    X_df["InternetService"] = np.where(X_df["num_1"] > 0, "Fiber optic", "DSL")
+    X_df.loc[X_df.sample(frac=0.03, random_state=42).index, "num_2"] = np.nan
+
+X_tr_df, X_te_df, y_tr, y_te = train_test_split(
+    X_df, y_all, test_size=0.20, stratify=y_all, random_state=42
+)
+
+# 2. Leakage-Free ColumnTransformer (Impute + Scale Numerics, Impute + OneHot Categoricals)
+num_cols = X_tr_df.select_dtypes(include=["int64", "float64"]).columns.tolist()
+cat_cols = X_tr_df.select_dtypes(include=["object", "category"]).columns.tolist()
+
+preprocessor = ColumnTransformer([
+    ("num", Pipeline([
+        ("imputer", SimpleImputer(strategy="median")),
+        ("scaler", StandardScaler()),
+    ]), num_cols),
+    ("cat", Pipeline([
+        ("imputer", SimpleImputer(strategy="most_frequent")),
+        ("ohe", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
+    ]), cat_cols),
+])
+
+X_tr_mat = preprocessor.fit_transform(X_tr_df).astype(np.float32)
+X_te_mat = preprocessor.transform(X_te_df).astype(np.float32)
+
+# 3. Benchmark Day 2 Classical & Ensemble Models
+models_day2 = {
+    "Random Forest (Bagging)": RandomForestClassifier(n_estimators=150, class_weight="balanced", random_state=42),
+    "Gradient Boosting": GradientBoostingClassifier(n_estimators=150, learning_rate=0.05, random_state=42),
+    "RBF Kernel SVM": SVC(kernel="rbf", C=1.0, probability=True, class_weight="balanced", random_state=42),
+}
+
+for name, clf in models_day2.items():
+    clf.fit(X_tr_mat, y_tr)
+    probs = clf.predict_proba(X_te_mat)[:, 1]
+    preds = (probs >= 0.5).astype(int)
+    print(f"{name:25s} | ROC-AUC: {roc_auc_score(y_te, probs):.3f} | PR-AUC: {average_precision_score(y_te, probs):.3f} | F1: {f1_score(y_te, preds):.3f}")
+
+# 4. Train a Class-Weighted PyTorch Tabular MLP on the Exact Same Preprocessed Matrix
+class TabularChurnMLP(nn.Module):
+    def __init__(self, in_dim: int):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(in_dim, 64),
+            nn.BatchNorm1d(64),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(64, 32),
+            nn.BatchNorm1d(32),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+            nn.Linear(32, 1),
+        )
+
+    def forward(self, x):
+        return self.net(x).squeeze(1)
+
+# Compute positive class weight N_neg / N_pos to handle the ~26.5% churn imbalance
+pos_weight = torch.tensor([(len(y_tr) - y_tr.sum()) / max(1, y_tr.sum())], dtype=torch.float32).to(device)
+pt_mlp = TabularChurnMLP(X_tr_mat.shape[1]).to(device)
+criterion_churn = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
+opt_churn = torch.optim.AdamW(pt_mlp.parameters(), lr=1e-3, weight_decay=1e-2)
+
+churn_loader = DataLoader(
+    TensorDataset(torch.from_numpy(X_tr_mat), torch.from_numpy(y_tr.astype(np.float32))),
+    batch_size=64, shuffle=True
+)
+
+for epoch in range(25):
+    pt_mlp.train()
+    for xb, yb in churn_loader:
+        xb, yb = xb.to(device), yb.to(device)
+        opt_churn.zero_grad()
+        loss = criterion_churn(pt_mlp(xb), yb)
+        loss.backward()
+        opt_churn.step()
+
+pt_mlp.eval()
+with torch.no_grad():
+    pt_probs = torch.sigmoid(pt_mlp(torch.from_numpy(X_te_mat).to(device))).cpu().numpy()
+    pt_preds = (pt_probs >= 0.5).astype(int)
+print(f"{'PyTorch Tabular MLP':25s} | ROC-AUC: {roc_auc_score(y_te, pt_probs):.3f} | PR-AUC: {average_precision_score(y_te, pt_probs):.3f} | F1: {f1_score(y_te, pt_preds):.3f}")
+```
+
+::: {.callout-tip}
+#### Key Classroom Takeaway from Hands-On 2.3
+Notice how passing `pos_weight = N_neg / N_pos` into `nn.BCEWithLogitsLoss(pos_weight=...)` scales the gradient contribution of every positive (churned) customer by $\approx 2.77\times$, preventing the neural network from collapsing to the majority class—the exact PyTorch equivalent of `class_weight="balanced"` in `scikit-learn`!
+:::
+
+---
+
+## Section 6.3 — Day 3 Hands-On in PyTorch — CNNs, Overfitting Diagnostics, Transfer Learning & Sequence Models
+
+In Day 3, participants moved from dense MLPs to **Convolutional Neural Networks (CNNs)** for spatial grids and **Recurrent Neural Networks (LSTMs / GRUs)** for sequential data. Here we build both architectures step by step in PyTorch.
+
+## Hands-On 3.1: Diagnosing and Curing CNN Overfitting on CIFAR-10
+
+When students train their first CNN, they frequently celebrate $99\%$ training accuracy while failing to notice that validation loss is diverging (**overfitting**). Let us build a controlled PyTorch experiment on [Torchvision CIFAR-10](https://docs.pytorch.org/vision/stable/datasets.html) that triggers overfitting on purpose (`use_regularization=False`) and then cures it (`use_regularization=True`) using `BatchNorm2d`, `Dropout2d`, weight decay ($L_2$), and data augmentation.
+
+```python
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader, Subset
+from torchvision import datasets, transforms
+
+class DiagnosticCNN(nn.Module):
+    """
+    A 3-block Convolutional Network for 32x32 RGB images.
+    Spatial progression: 32x32 -> 16x16 -> 8x8 -> 4x4 -> Linear(128*4*4, 10)
+    """
+    def __init__(self, use_regularization: bool = True, num_classes: int = 10):
+        super().__init__()
+        p = 0.25 if use_regularization else 0.0
+
+        def conv_block(in_c, out_c):
+            return nn.Sequential(
+                nn.Conv2d(in_c, out_c, kernel_size=3, stride=1, padding=1, bias=not use_regularization),
+                nn.BatchNorm2d(out_c) if use_regularization else nn.Identity(),
+                nn.ReLU(inplace=True),
+                nn.MaxPool2d(kernel_size=2, stride=2),
+                nn.Dropout2d(p),
+            )
+
+        self.backbone = nn.Sequential(
+            conv_block(3, 32),    # Output: (B, 32, 16, 16)
+            conv_block(32, 64),   # Output: (B, 64, 8, 8)
+            conv_block(64, 128),  # Output: (B, 128, 4, 4)
+        )
+        self.head = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(128 * 4 * 4, 256),
+            nn.ReLU(inplace=True),
+            nn.Dropout(p * 1.5),
+            nn.Linear(256, num_classes),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.head(self.backbone(x))
+
+# Verify tensor shapes with a dummy batch of 4 RGB images (3 x 32 x 32)
+dummy_images = torch.randn(4, 3, 32, 32)
+net_reg = DiagnosticCNN(use_regularization=True)
+print("CNN Output Logits Shape:", net_reg(dummy_images).shape)
+```
+
+### Step-by-Step Pedagogical Explanation
+1. **Why `bias=False` when followed by `BatchNorm2d`?** Recall that `BatchNorm2d` subtracts the channel mean $\mu_{\mathcal{B}}$ and then adds a learnable shift $\beta$: $y = \gamma \frac{(Wx + b) - (\mu_{Wx} + b)}{\sqrt{\sigma^2 + \epsilon}} + \beta$. Any constant bias $b$ in `Conv2d` is immediately canceled out by subtracting the mean! Setting `bias=False` before `BatchNorm2d` removes redundant parameters.
+2. **Spatial Dimension Tracking:** Each `Conv2d(kernel_size=3, padding=1, stride=1)` preserves height and width ($\lfloor(W - 3 + 2)/1\rfloor + 1 = W$), while `MaxPool2d(2, 2)` halves them ($32 \to 16 \to 8 \to 4$). At the end of Block 3, each image is a $128 \times 4 \times 4 = 2048$-dimensional feature vector.
+
+---
+
+## Hands-On 3.2: Transfer Learning & Differential Learning Rates with Pretrained `ResNet-18`
+
+In real-world medical or industrial applications (such as the [Chest X-Ray Pneumonia](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia) dataset), we rarely have $1.2$ million labeled images to train a deep CNN from scratch. Instead, we load weights pretrained on ImageNet and fine-tune only the deepest semantic blocks (`layer4`) and the classification head (`fc`).
+
+```python
+import torch
+import torch.nn as nn
+from torchvision import models
+
+def create_finetune_resnet18(num_classes: int = 2):
+    # Step 1: Load pretrained ResNet-18 weights
+    model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
+
+    # Step 2: Freeze early convolutional stages (conv1, bn1, layer1, layer2, layer3)
+    for name, param in model.named_parameters():
+        if not (name.startswith("layer4") or name.startswith("fc")):
+            param.requires_grad = False
+
+    # Step 3: Replace the 1000-class ImageNet head with our custom domain head
+    in_features = model.fc.in_features  # 512 for ResNet-18
+    model.fc = nn.Sequential(
+        nn.Dropout(0.3),
+        nn.Linear(in_features, num_classes),
+    )
+
+    # Step 4: Configure differential learning rates (1e-4 for layer4, 1e-3 for new fc head)
+    optimizer = torch.optim.AdamW([
+        {"params": model.layer4.parameters(), "lr": 1e-4},
+        {"params": model.fc.parameters(), "lr": 1e-3},
+    ], weight_decay=1e-2)
+
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    total = sum(p.numel() for p in model.parameters())
+    print(f"ResNet-18 Total Params: {total:,} | Trainable Params (layer4 + fc): {trainable:,} ({100*trainable/total:.1f}%)")
+    return model, optimizer
+
+resnet_model, resnet_opt = create_finetune_resnet18(num_classes=2)
+```
+
+---
+
+## Hands-On 3.3: Sequence Modeling with Bidirectional LSTM / GRU & Gradient Clipping in PyTorch
+
+Now let us implement Day 3's sequence modeling architecture: an embedding-backed **Bidirectional LSTM** (easily switchable to **GRU**) with padding mask handling and gradient norm clipping for text classification on [IMDB 50K Movie Reviews](https://www.kaggle.com/datasets/lakshmi25npathi/imdb-dataset-of-50k-movie-reviews) or [AG News](https://huggingface.co/datasets/wangrongsheng/ag_news).
+
+```python
+import torch
+import torch.nn as nn
+
+class PyTorchSequenceClassifier(nn.Module):
+    """
+    Bidirectional LSTM / GRU Text Classifier in PyTorch.
+    Demonstrates embedding lookup, bidirectional state concatenation, and gradient clipping.
+    """
+    def __init__(self, vocab_size: int, embed_dim: int = 64, hidden_dim: int = 64, num_classes: int = 2, cell_type: str = "LSTM"):
+        super().__init__()
+        # padding_idx=0 ensures the <pad> token vector stays at zero and receives zero gradient
+        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
+        self.cell_type = cell_type.upper()
+
+        rnn_cls = nn.LSTM if self.cell_type == "LSTM" else nn.GRU
+        self.rnn = rnn_cls(
+            input_size=embed_dim,
+            hidden_size=hidden_dim,
+            num_layers=1,
+            batch_first=True,
+            bidirectional=True,
+        )
+        # Bidirectional doubles the hidden state dimension (hidden_dim * 2)
+        self.classifier = nn.Sequential(
+            nn.Dropout(0.3),
+            nn.Linear(hidden_dim * 2, num_classes),
+        )
+
+    def forward(self, input_ids: torch.Tensor) -> torch.Tensor:
+        # input_ids shape: (batch_size, seq_len)
+        x = self.embedding(input_ids)  # (batch_size, seq_len, embed_dim)
+        if self.cell_type == "LSTM":
+            _, (h_n, _) = self.rnn(x)
+        else:
+            _, h_n = self.rnn(x)
+        # h_n has shape (2, batch_size, hidden_dim) -> concatenate forward (h_n[-2]) and backward (h_n[-1])
+        h_bi = torch.cat([h_n[-2], h_n[-1]], dim=1)  # (batch_size, hidden_dim * 2)
+        return self.classifier(h_bi)
+
+# Toy demonstration on a batch of 8 tokenized sentences of length 25
+seq_clf = PyTorchSequenceClassifier(vocab_size=2000, embed_dim=32, hidden_dim=48, num_classes=2, cell_type="LSTM")
+toy_tokens = torch.randint(1, 2000, size=(8, 25))
+toy_labels = torch.randint(0, 2, size=(8,))
+
+opt_seq = torch.optim.AdamW(seq_clf.parameters(), lr=2e-3)
+loss_seq = nn.CrossEntropyLoss()(seq_clf(toy_tokens), toy_labels)
+loss_seq.backward()
+
+# Clip total gradient L2 norm to 1.0 to prevent exploding gradients across time steps
+total_grad_norm = nn.utils.clip_grad_norm_(seq_clf.parameters(), max_norm=1.0)
+opt_seq.step()
+print(f"Sequence Classifier Step Complete | Pre-clip Gradient Norm: {total_grad_norm:.4f}")
+```
+
+---
+
+## Section 6.4 — Day 4 Hands-On in PyTorch — Self-Attention, Transformers, VAEs & GANs
+
+In Day 4, participants studied the **Transformer architecture** ($\text{Query}, \text{Key}, \text{Value}$ Scaled Dot-Product Attention) and **Deep Generative Models** ($\text{Autoencoders}, \text{VAEs}, \text{GANs}, \text{Diffusion}$). Writing these from scratch in PyTorch `nn.Module` demystifies modern AI completely.
+
+## Hands-On 4.1: Implementing Multi-Head Self-Attention & a Transformer Encoder Block in PyTorch
+
+Instead of calling `nn.MultiheadAttention` as a black box, let us build `MultiHeadSelfAttention` and a Pre-LayerNorm `TransformerEncoderBlock` in 45 lines of clean PyTorch so students see the exact four-dimensional tensor reshape `(B, T, H, d_k) -> (B, H, T, d_k)`.
+
+```python
+import math
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class PyTorchMultiHeadAttention(nn.Module):
+    def __init__(self, d_model: int = 64, num_heads: int = 4, dropout: float = 0.1):
+        super().__init__()
+        assert d_model % num_heads == 0, "d_model must be divisible by num_heads"
+        self.d_model = d_model
+        self.num_heads = num_heads
+        self.d_k = d_model // num_heads
+
+        self.W_q = nn.Linear(d_model, d_model)
+        self.W_k = nn.Linear(d_model, d_model)
+        self.W_v = nn.Linear(d_model, d_model)
+        self.W_o = nn.Linear(d_model, d_model)
+        self.dropout = nn.Dropout(dropout)
+
+    def forward(self, x: torch.Tensor, causal_mask: bool = False):
+        B, T, D = x.shape
+        H, d_k = self.num_heads, self.d_k
+
+        # 1. Linear projections and split into H heads: (B, T, D) -> (B, H, T, d_k)
+        q = self.W_q(x).view(B, T, H, d_k).transpose(1, 2)
+        k = self.W_k(x).view(B, T, H, d_k).transpose(1, 2)
+        v = self.W_v(x).view(B, T, H, d_k).transpose(1, 2)
+
+        # 2. Scaled Dot-Product Attention: (Q @ K^T) / sqrt(d_k) -> shape (B, H, T, T)
+        scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(d_k)
+        if causal_mask:
+            upper_mask = torch.triu(torch.ones(T, T, device=x.device, dtype=torch.bool), diagonal=1)
+            scores = scores.masked_fill(upper_mask, float("-inf"))
+
+        attn_weights = self.dropout(F.softmax(scores, dim=-1))
+
+        # 3. Weighted sum of values and head concatenation: (B, H, T, d_k) -> (B, T, D)
+        context = torch.matmul(attn_weights, v)
+        context = context.transpose(1, 2).contiguous().view(B, T, D)
+        return self.W_o(context), attn_weights
+
+class PreLNTransformerBlock(nn.Module):
+    """Modern Pre-LayerNorm Transformer Block used in GPT, Llama, and ViT."""
+    def __init__(self, d_model: int = 64, num_heads: int = 4, d_ff: int = 256, dropout: float = 0.1):
+        super().__init__()
+        self.ln1 = nn.LayerNorm(d_model)
+        self.attn = PyTorchMultiHeadAttention(d_model, num_heads, dropout)
+        self.ln2 = nn.LayerNorm(d_model)
+        self.ffn = nn.Sequential(
+            nn.Linear(d_model, d_ff),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(d_ff, d_model),
+            nn.Dropout(dropout),
+        )
+
+    def forward(self, x: torch.Tensor, causal_mask: bool = False):
+        # Residual Stream 1: Self-Attention
+        attn_out, weights = self.attn(self.ln1(x), causal_mask=causal_mask)
+        x = x + attn_out
+        # Residual Stream 2: Position-wise Feed-Forward Network
+        x = x + self.ffn(self.ln2(x))
+        return x, weights
+
+# Verify on a batch of 4 sequences of 12 tokens with d_model = 64
+x_tokens = torch.randn(4, 12, 64)
+block = PreLNTransformerBlock(d_model=64, num_heads=4, d_ff=256)
+out_block, attn_map = block(x_tokens, causal_mask=True)
+print("Transformer Block Output:", out_block.shape, "| Attention Map:", attn_map.shape)
+```
+
+### Step-by-Step Pedagogical Explanation
+1. **Why `.transpose(1, 2)` after `.view(B, T, H, d_k)`?** Reshaping `(B, T, D)` splits the embedding dimension $D$ into `(H, d_k)`, yielding `(B, T, H, d_k)`. Swapping axes 1 and 2 gives `(B, H, T, d_k)` so that `torch.matmul(q, k.transpose(-2, -1))` multiplies `(T, d_k) x (d_k, T)` across every batch and every head simultaneously in one batched CUDA GEMM call.
+2. **Why `scores.masked_fill(upper_mask, float("-inf"))`?** In a decoder-only GPT block, token $t$ must never attend to future tokens $t' > t$. Setting upper-triangular logits to $-\infty$ ensures $\exp(-\infty) = 0$ inside `F.softmax(scores, dim=-1)`.
+
+---
+
+## Hands-On 4.2: Variational Autoencoder (VAE) in PyTorch — ELBO Loss & Reparameterization Trick
+
+In Day 4, faculty learned that a deterministic Autoencoder can leave "holes" in its latent space, whereas a **Variational Autoencoder (VAE)** regularizes the latent posterior $q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x}) = \mathcal{N}(\boldsymbol{\mu}, \text{diag}(\boldsymbol{\sigma}^2))$ toward $\mathcal{N}(\mathbf{0}, \mathbf{I})$. Let us implement the complete VAE and its closed-form ELBO loss in PyTorch.
+
+```python
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class PyTorchVAE(nn.Module):
+    def __init__(self, input_dim: int = 784, hidden_dim: int = 256, latent_dim: int = 2):
+        super().__init__()
+        # Encoder maps x -> common hidden representation -> (mu, log_var)
+        self.enc_fc = nn.Linear(input_dim, hidden_dim)
+        self.fc_mu = nn.Linear(hidden_dim, latent_dim)
+        self.fc_logvar = nn.Linear(hidden_dim, latent_dim)
+
+        # Decoder maps sampled latent vector z -> reconstructed probabilities in [0, 1]^784
+        self.decoder = nn.Sequential(
+            nn.Linear(latent_dim, hidden_dim),
+            nn.ReLU(),
+            nn.Linear(hidden_dim, input_dim),
+            nn.Sigmoid(),
+        )
+
+    def encode(self, x: torch.Tensor):
+        h = F.relu(self.enc_fc(x))
+        return self.fc_mu(h), self.fc_logvar(h)
+
+    def reparameterize(self, mu: torch.Tensor, logvar: torch.Tensor) -> torch.Tensor:
+        """
+        The Reparameterization Trick:
+        z = mu + sigma * epsilon, where sigma = exp(0.5 * logvar) and epsilon ~ N(0, I).
+        """
+        if self.training:
+            std = torch.exp(0.5 * logvar)
+            eps = torch.randn_like(std)
+            return mu + std * eps
+        return mu
+
+    def forward(self, x: torch.Tensor):
+        mu, logvar = self.encode(x)
+        z = self.reparameterize(mu, logvar)
+        x_recon = self.decoder(z)
+        return x_recon, mu, logvar
+
+def vae_elbo_loss(x_recon: torch.Tensor, x_true: torch.Tensor, mu: torch.Tensor, logvar: torch.Tensor) -> torch.Tensor:
+    # 1. Negative log-likelihood (Binary Cross-Entropy reconstruction term summed over pixels)
+    recon_loss = F.binary_cross_entropy(x_recon, x_true, reduction="sum")
+    # 2. Analytical KL Divergence: -0.5 * sum(1 + log(sigma^2) - mu^2 - sigma^2)
+    kl_div = -0.5 * torch.sum(1 + logvar - mu.pow(2) - logvar.exp())
+    return (recon_loss + kl_div) / x_true.size(0)
+
+# Test one forward + backward step on a synthetic batch of 16 flattened 28x28 MNIST images
+vae = PyTorchVAE(input_dim=784, hidden_dim=256, latent_dim=2)
+x_batch = torch.rand(16, 784)
+x_hat, mu_b, logvar_b = vae(x_batch)
+loss_vae = vae_elbo_loss(x_hat, x_batch, mu_b, logvar_b)
+loss_vae.backward()
+print(f"VAE ELBO Loss: {loss_vae.item():.2f} | Latent mu grad norm: {vae.fc_mu.weight.grad.norm().item():.4f}")
+```
+
+### Step-by-Step Pedagogical Explanation
+1. **Why predict `logvar` ($\log \sigma^2$) instead of $\sigma$ directly?** A standard deviation $\sigma$ must be strictly positive ($\sigma > 0$), whereas a neural network linear layer outputs unconstrained real numbers in $(-\infty, +\infty)$. Predicting $s = \log(\sigma^2) \in (-\infty, +\infty)$ and recovering $\sigma = \exp(0.5 \cdot s)$ guarantees positivity without needing constrained optimization!
+2. **Notice `vae.fc_mu.weight.grad.norm()` is non-zero:** Because `eps = torch.randn_like(std)` is multiplied deterministically by `std` and added to `mu`, gradients flow cleanly from `x_recon` right through `z` into the encoder weights.
+
+---
+
+## Hands-On 4.3: Deep Convolutional GAN (DCGAN) Two-Player Loop in PyTorch
+
+In a Generative Adversarial Network, we cannot use a single `model.fit()` call because we are simultaneously solving a **two-player minimax game** between a Discriminator $D$ and a Generator $G$. Watch how clean the alternating two-optimizer training step is in PyTorch:
+
+```python
+import torch
+import torch.nn as nn
+
+# Simple MLP Generator and Discriminator for 28x28 (784-D) digits
+G = nn.Sequential(
+    nn.Linear(64, 128), nn.LeakyReLU(0.2),
+    nn.Linear(128, 784), nn.Tanh()  # Outputs normalized pixels in [-1, 1]
+)
+D = nn.Sequential(
+    nn.Linear(784, 128), nn.LeakyReLU(0.2),
+    nn.Linear(128, 1)               # Outputs raw discriminator logit
+)
+
+opt_G = torch.optim.Adam(G.parameters(), lr=2e-4, betas=(0.5, 0.999))
+opt_D = torch.optim.Adam(D.parameters(), lr=2e-4, betas=(0.5, 0.999))
+bce_logits = nn.BCEWithLogitsLoss()
+
+# Simulate one alternating minimax step on a batch of 32 real images in [-1, 1]
+real_imgs = torch.randn(32, 784).clamp(-1, 1)
+real_targets = torch.ones(32, 1)
+fake_targets = torch.zeros(32, 1)
+
+# --- Step A: Train Discriminator D to maximize log D(x) + log(1 - D(G(z))) ---
+opt_D.zero_grad()
+z_noise = torch.randn(32, 64)
+fake_imgs = G(z_noise)
+# Detach fake_imgs so we don't waste compute backpropagating into G during D's step!
+loss_D_real = bce_logits(D(real_imgs), real_targets)
+loss_D_fake = bce_logits(D(fake_imgs.detach()), fake_targets)
+loss_D = 0.5 * (loss_D_real + loss_D_fake)
+loss_D.backward()
+opt_D.step()
+
+# --- Step B: Train Generator G to fool D (non-saturating heuristic: target = 1) ---
+opt_G.zero_grad()
+loss_G = bce_logits(D(fake_imgs), real_targets)
+loss_G.backward()
+opt_G.step()
+
+print(f"GAN Step | Loss_D: {loss_D.item():.4f} | Loss_G: {loss_G.item():.4f}")
+```
+
+::: {.callout-important}
+#### Why Do We Call `fake_imgs.detach()` During the Discriminator Update?
+When updating Discriminator $D$, we only want gradients with respect to $D$'s parameters. Calling `fake_imgs.detach()` severs the autograd link back to Generator $G$ during Step A. Then in Step B, we pass the *un-detached* `fake_imgs` through the updated $D$ and minimize `bce_logits(D(fake_imgs), real_targets)` so gradients flow through $D$ into $G$!
+:::
+
+---
+
+## Section 6.5 — Day 5 Hands-On in PyTorch — LLMs, LoRA Fine-Tuning, FAISS RAG & Gradio App
+
+In Day 5, participants learned how Large Language Models are adapted via **Low-Rank Adaptation (LoRA)** and connected to external documents via **Retrieval-Augmented Generation (RAG)**. Let us implement both in PyTorch.
+
+## Hands-On 5.1: Implementing Low-Rank Adaptation (`LoRALinear`) from Scratch in PyTorch
+
+Instead of updating a huge pre-trained projection $\mathbf{W}_0 \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$, LoRA freezes $\mathbf{W}_0$ (`requires_grad = False`) and trains two thin matrices $\mathbf{A} \in \mathbb{R}^{r \times d_{\text{in}}}$ and $\mathbf{B} \in \mathbb{R}^{d_{\text{out}} \times r}$ with rank $r \ll \min(d_{\text{in}}, d_{\text{out}})$:
+
+$$\mathbf{h} = \mathbf{W}_0 \mathbf{x} + \mathbf{b}_0 + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\mathbf{x}$$
+
+```python
+import math
+import torch
+import torch.nn as nn
+
+class PyTorchLoRALinear(nn.Module):
+    """
+    Wraps any existing pretrained nn.Linear layer with a trainable Low-Rank Adapter.
+    """
+    def __init__(self, pretrained_linear: nn.Linear, rank: int = 8, alpha: float = 16.0):
+        super().__init__()
+        self.base_layer = pretrained_linear
+        # 1. Freeze the original pretrained weights and bias
+        self.base_layer.weight.requires_grad = False
+        if self.base_layer.bias is not None:
+            self.base_layer.bias.requires_grad = False
+
+        in_f = pretrained_linear.in_features
+        out_f = pretrained_linear.out_features
+        self.rank = rank
+        self.scaling = alpha / rank
+
+        # 2. Create low-rank matrices A (r x in_f) and B (out_f x r)
+        self.lora_A = nn.Parameter(torch.empty(rank, in_f))
+        self.lora_B = nn.Parameter(torch.zeros(out_f, rank))
+        # Initialize A with Kaiming uniform and B with exact zeros so delta_W = 0 at step 0
+        nn.init.kaiming_uniform_(self.lora_A, a=math.sqrt(5))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # Original frozen pathway + scaled low-rank adaptation pathway
+        frozen_out = self.base_layer(x)
+        adapter_out = (x @ self.lora_A.T @ self.lora_B.T) * self.scaling
+        return frozen_out + adapter_out
+
+# Demonstrate parameter savings on a 1024 x 1024 Transformer projection layer
+base_proj = nn.Linear(1024, 1024)
+orig_params = sum(p.numel() for p in base_proj.parameters() if p.requires_grad)
+
+lora_proj = PyTorchLoRALinear(base_proj, rank=8, alpha=16.0)
+trainable_lora = sum(p.numel() for p in lora_proj.parameters() if p.requires_grad)
+
+print(f"Original Trainable Params : {orig_params:,}")
+print(f"LoRA (r=8) Trainable Params: {trainable_lora:,} ({100 * trainable_lora / orig_params:.2f}% of original!)")
+```
+
+---
+
+## Hands-On 5.2: Complete Retrieval-Augmented Generation (RAG) Pipeline in PyTorch, FAISS & Gradio
+
+Finally, let us build a complete, modular RAG pipeline in PyTorch that:
+1. Splits documents into overlapping chunks so sentence boundaries are never lost.
+2. Computes dense embeddings using a PyTorch Transformer encoder and normalizes them onto the unit sphere via `F.normalize(emb, p=2, dim=1)`.
+3. Indexes them in [FAISS](https://github.com/facebookresearch/faiss) (`IndexFlatIP`)—with an automatic pure-PyTorch fallback (`torch.matmul(db_vecs, query_vec.T)`) so the code runs even on machines without `faiss-cpu` installed.
+4. Evaluates retrieval `Recall@k` on [SQuAD](https://huggingface.co/datasets/rajpurkar/squad) and launches a Gradio web interface.
+
+```python
+import torch
+import torch.nn.functional as F
+from typing import List, Tuple
+
+class PyTorchDenseVectorIndex:
+    """
+    Hybrid FAISS + PyTorch L2-normalized Inner Product Vector Store.
+    Uses FAISS IndexFlatIP when installed, and seamlessly falls back to
+    GPU-accelerated torch.matmul on normalized tensors otherwise.
+    """
+    def __init__(self, embed_fn):
+        self.embed_fn = embed_fn
+        self.chunks: List[str] = []
+        self.norm_embeddings: torch.Tensor = None
+        self.faiss_index = None
+
+    def add_documents(self, text_chunks: List[str]):
+        self.chunks = text_chunks
+        raw_tensors = self.embed_fn(text_chunks)  # shape (N, D)
+        # L2 normalize along embedding dimension so inner product == cosine similarity
+        self.norm_embeddings = F.normalize(raw_tensors.float(), p=2, dim=1)
+
+        try:
+            import faiss
+            vecs_np = self.norm_embeddings.cpu().numpy().astype("float32")
+            self.faiss_index = faiss.IndexFlatIP(vecs_np.shape[1])
+            self.faiss_index.add(vecs_np)
+        except ImportError:
+            self.faiss_index = None
+
+    def retrieve(self, query: str, top_k: int = 3) -> List[Tuple[int, float, str]]:
+        q_raw = self.embed_fn([query])
+        q_norm = F.normalize(q_raw.float(), p=2, dim=1)
+
+        if self.faiss_index is not None:
+            scores, ids = self.faiss_index.search(q_norm.cpu().numpy().astype("float32"), top_k)
+            return [(int(i), float(s), self.chunks[int(i)]) for i, s in zip(ids[0], scores[0])]
+
+        # Pure PyTorch exact cosine similarity fallback
+        cos_scores = torch.matmul(self.norm_embeddings, q_norm.T).squeeze(1)
+        top_vals, top_idx = torch.topk(cos_scores, k=min(top_k, len(self.chunks)))
+        return [(int(i), float(s), self.chunks[int(i)]) for i, s in zip(top_idx, top_vals)]
+
+# Self-contained verification with a character trigram hash embedding in PyTorch
+def simple_pytorch_trigram_embedder(texts: List[str], dim: int = 256) -> torch.Tensor:
+    vecs = torch.zeros(len(texts), dim)
+    for row_i, t in enumerate(texts):
+        t_clean = f"  {t.lower()}  "
+        for c_i in range(len(t_clean) - 2):
+            trigram = t_clean[c_i : c_i + 3]
+            bucket = hash(trigram) % dim
+            vecs[row_i, bucket] += 1.0
+    return vecs
+
+kb_chunks = [
+    "Day 1 covers Supervised Learning, OLS normal equations, Ridge L2 regularization, Logistic Regression, and ROC-AUC / PR-AUC evaluation.",
+    "Day 2 covers Random Forests, XGBoost second-order Taylor trees, Support Vector Machines with RBF kernels, SHAP values, and SVD-based PCA.",
+    "Day 3 covers Multilayer Perceptrons, backpropagation chain rule, PyTorch nn.Module, ResNet skip connections, and LSTM / GRU sequence gates.",
+    "Day 4 covers Scaled Dot-Product Attention (Q, K, V / sqrt(d_k)), BERT/GPT/ViT Transformers, Variational Autoencoders (ELBO), GANs, and Diffusion.",
+    "Day 5 covers LLM pre-training perplexity, DPO alignment, RAG with FAISS vector search, and parameter-efficient LoRA / QLoRA fine-tuning."
+]
+
+rag_store = PyTorchDenseVectorIndex(embed_fn=simple_pytorch_trigram_embedder)
+rag_store.add_documents(kb_chunks)
+results = rag_store.retrieve("How does LoRA fine-tuning work with FAISS RAG in Day 5?", top_k=2)
+for doc_id, sim, text in results:
+    print(f"Retrieved [Chunk {doc_id} | Cosine={sim:.3f}]: {text}")
+```
+
+---
+
+## Summary Matrix: How Every Day 1–5 Topic Connects to Your Classroom Code
+
+| FDP Day | Core Theoretical Concept | Exact PyTorch / Python Implementation in This Textbook |
+| :--- | :--- | :--- |
+| **Framework Bridge** | Declarative vs. Imperative Deep Learning | Chapter 1: Side-by-side `tf.keras.Sequential` / Functional API vs. `torch.nn.Module` + explicit 5-step `autograd` loop on `make_moons` |
+| **Day 1** | Linear/Ridge Regression, Logistic Classification & Imbalance | Chapter 2.1 & 2.3: Raw `requires_grad=True` Ridge GD + `nn.BCEWithLogitsLoss(pos_weight=...)` on [Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn) |
+| **Day 2** | Ensembles, Kernel SVM, Pipelines & PCA | Chapter 2.2 & 2.3: GPU SVD-PCA via `torch.linalg.svd` + leakage-free `ColumnTransformer` comparing Random Forest, Gradient Boosting, SVM, and PyTorch MLP |
+| **Day 3** | MLP, CNN Overfitting, Transfer Learning & LSTM/GRU | Chapter 3.1–3.3: `DiagnosticCNN` on [CIFAR-10](https://docs.pytorch.org/vision/stable/datasets.html), differential-LR `ResNet-18` for [Chest X-Ray Pneumonia](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia), and `PyTorchSequenceClassifier` with gradient clipping |
+| **Day 4** | Multi-Head Self-Attention, Transformer, VAE & GAN | Chapter 4.1–4.3: `PyTorchMultiHeadAttention`, `PreLNTransformerBlock`, `PyTorchVAE` (ELBO + reparameterization trick), and alternating 2-optimizer GAN loop |
+| **Day 5** | LoRA Fine-Tuning & FAISS/PyTorch RAG Application | Chapter 5.1 & 5.2: `PyTorchLoRALinear` ($98.4\%$ parameter reduction) + `PyTorchDenseVectorIndex` with [FAISS](https://github.com/facebookresearch/faiss) and Gradio deployment |

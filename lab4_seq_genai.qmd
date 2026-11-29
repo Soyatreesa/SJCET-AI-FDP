@@ -1,0 +1,260 @@
+# Hands-On Lab 4: Sequence Models (BiLSTM), Self-Attention, VAE & DCGAN in PyTorch {#sec-lab4}
+
+## Introduction: From Recurrent Memory Highways to Attention and Generative Latents
+
+This final hands-on textbook module consolidates the sequence and generative architectures from **Day 3** and **Day 4** in PyTorch:
+
+1. **Sequence Classification with Gated Recurrence (`nn.LSTM` / `nn.GRU`):** Building a complete tokenization, embedding, bidirectional recurrent encoder, and gradient-clipped training loop on the [IMDB 50K Movie Reviews](https://www.kaggle.com/datasets/lakshmi25npathi/imdb-dataset-of-50k-movie-reviews) (or [AG News](https://huggingface.co/datasets/wangrongsheng/ag_news)) dataset.
+2. **Self-Attention & Transformer Encoder Block (`nn.Module`):** Writing Scaled Dot-Product Attention $\text{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_k}}\right)\mathbf{V}$ and a Pre-LayerNorm Transformer block from scratch in PyTorch and comparing it directly against the LSTM classifier.
+3. **Deep Generative Models (Convolutional Autoencoder, VAE & DCGAN on [MNIST](https://docs.pytorch.org/vision/stable/datasets.html)):** Implementing the Variational Autoencoder **reparameterization trick** $\mathbf{z} = \boldsymbol{\mu} + \boldsymbol{\sigma} \odot \boldsymbol{\epsilon}$ and the alternating two-optimizer **DCGAN** minimax loop to visualize 2D latent manifolds and generate synthetic digits.
+
+---
+
+## Step 1: Bidirectional LSTM / GRU Text Classifier in PyTorch (Day 3 Sequence Topic)
+
+Let us examine every stage of a PyTorch natural language sequence classifier:
+- **Padding & `padding_idx=0`:** Sentences have variable lengths, so we map `<pad>` to index `0` and pass `padding_idx=0` to `nn.Embedding(vocab_size, embed_dim, padding_idx=0)`. PyTorch initializes row `0` of the embedding table to all zeros and zeroes out its gradient during `loss.backward()`.
+- **Bidirectional Hidden State Concatenation:** A bidirectional `nn.LSTM` runs one recurrence left-to-right ($\overrightarrow{\mathbf{h}}_T$) and a second right-to-left ($\overleftarrow{\mathbf{h}}_1$). In PyTorch, `h_n` has shape `(2 * num_layers, batch_size, hidden_dim)`; concatenating `torch.cat([h_n[-2], h_n[-1]], dim=1)` yields a unified $(B, 2H)$ representation of the entire review.
+
+```python
+import os
+import re
+from collections import Counter
+import pandas as pd
+import torch
+import torch.nn as nn
+from torch.utils.data import TensorDataset, DataLoader
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+def simple_tokenizer(text: str):
+    text = re.sub(r"<br\s*/?>", " ", text.lower())
+    return re.findall(r"[a-z0-9']+", text)
+
+class TextbookBiLSTMClassifier(nn.Module):
+    def __init__(self, vocab_size: int, embed_dim: int = 64, hidden_dim: int = 64, use_gru: bool = False):
+        super().__init__()
+        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
+        self.use_gru = use_gru
+        rnn_cls = nn.GRU if use_gru else nn.LSTM
+        self.rnn = rnn_cls(
+            input_size=embed_dim,
+            hidden_size=hidden_dim,
+            num_layers=1,
+            batch_first=True,
+            bidirectional=True,
+        )
+        self.head = nn.Sequential(
+            nn.Dropout(0.3),
+            nn.Linear(hidden_dim * 2, 1),
+        )
+
+    def forward(self, input_ids: torch.Tensor) -> torch.Tensor:
+        # input_ids: (B, L) -> emb: (B, L, embed_dim)
+        emb = self.embedding(input_ids)
+        if self.use_gru:
+            _, h_n = self.rnn(emb)
+        else:
+            _, (h_n, _) = self.rnn(emb)
+        # Concatenate final forward state h_n[-2] and backward state h_n[-1]
+        h_cat = torch.cat([h_n[-2], h_n[-1]], dim=1)
+        return self.head(h_cat).squeeze(1)
+
+## Self-contained verification (uses IMDB CSV if available, else synthetic sentiment sentences)
+def run_sequence_demo(csv_path: str = "datasets/IMDB Dataset.csv"):
+    if os.path.exists(csv_path):
+        df = pd.read_csv(csv_path).iloc[:4000]
+        texts = df["review"].tolist()
+        labels = (df["sentiment"] == "positive").astype(float).tolist()
+    else:
+        pos_templates = ["excellent movie great acting wonderful story", "brilliant direction loved every scene masterwork"] * 150
+        neg_templates = ["terrible plot boring waste of time awful script", "worst acting dull dialogue disaster"] * 150
+        texts = pos_templates + neg_templates
+        labels = [1.0] * len(pos_templates) + [0.0] * len(neg_templates)
+
+    tokenized = [simple_tokenizer(t) for t in texts]
+    counts = Counter(w for doc in tokenized for w in doc)
+    vocab = {w: i + 2 for i, (w, _) in enumerate(counts.most_common(5000))}
+    vocab["<pad>"], vocab["<unk>"] = 0, 1
+
+    seq_len = 80
+    X_ids = torch.tensor(
+        [[vocab.get(w, 1) for w in doc[:seq_len]] + [0] * max(0, seq_len - len(doc)) for doc in tokenized],
+        dtype=torch.long,
+    )
+    y_t = torch.tensor(labels, dtype=torch.float32)
+
+    loader = DataLoader(TensorDataset(X_ids, y_t), batch_size=32, shuffle=True)
+    model = TextbookBiLSTMClassifier(vocab_size=len(vocab), embed_dim=32, hidden_dim=32).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=3e-3)
+    criterion = nn.BCEWithLogitsLoss()
+
+    for ep in range(4):
+        model.train()
+        total_loss = 0.0
+        for xb, yb in loader:
+            xb, yb = xb.to(device), yb.to(device)
+            opt.zero_grad()
+            loss = criterion(model(xb), yb)
+            loss.backward()
+            # Crucial for RNNs/LSTMs: clip gradient norm to prevent exploding gradients in BPTT
+            nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+            opt.step()
+            total_loss += loss.item() * xb.size(0)
+        print(f"BiLSTM Epoch {ep+1}/4 | Train BCE Loss: {total_loss / len(X_ids):.4f}")
+
+run_sequence_demo()
+```
+
+---
+
+## Step 2: Replacing the LSTM with a From-Scratch PyTorch Transformer Encoder (Day 4 Topic)
+
+To show students how Day 4's **Transformer** replaces Day 3's **LSTM**, we can take the exact same token IDs `(B, L)`, add learnable positional embeddings, pass them through a Multi-Head Self-Attention block, and mean-pool across the sequence dimension:
+
+```python
+import math
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class MiniTransformerTextClassifier(nn.Module):
+    """
+    Replaces recurrent BPTT with parallel Scaled Dot-Product Multi-Head Self-Attention.
+    """
+    def __init__(self, vocab_size: int, max_len: int = 80, d_model: int = 32, num_heads: int = 4):
+        super().__init__()
+        self.tok_emb = nn.Embedding(vocab_size, d_model, padding_idx=0)
+        self.pos_emb = nn.Embedding(max_len, d_model)
+        self.num_heads = num_heads
+        self.d_k = d_model // num_heads
+
+        self.W_qkv = nn.Linear(d_model, 3 * d_model)
+        self.W_o = nn.Linear(d_model, d_model)
+        self.ln1 = nn.LayerNorm(d_model)
+        self.ln2 = nn.LayerNorm(d_model)
+        self.ffn = nn.Sequential(nn.Linear(d_model, 4 * d_model), nn.GELU(), nn.Linear(4 * d_model, d_model))
+        self.classifier = nn.Linear(d_model, 1)
+
+    def forward(self, input_ids: torch.Tensor) -> torch.Tensor:
+        B, T = input_ids.shape
+        positions = torch.arange(0, T, device=input_ids.device).unsqueeze(0)
+        x = self.tok_emb(input_ids) + self.pos_emb(positions)
+
+        # Pre-LN Multi-Head Self-Attention
+        h = self.ln1(x)
+        qkv = self.W_qkv(h).view(B, T, 3, self.num_heads, self.d_k).permute(2, 0, 3, 1, 4)
+        q, k, v = qkv[0], qkv[1], qkv[2]  # each is (B, H, T, d_k)
+        scores = (q @ k.transpose(-2, -1)) / math.sqrt(self.d_k)
+        attn = F.softmax(scores, dim=-1)
+        ctx = (attn @ v).transpose(1, 2).contiguous().view(B, T, -1)
+        x = x + self.W_o(ctx)
+
+        # Pre-LN Feed-Forward + Global Average Pooling over tokens
+        x = x + self.ffn(self.ln2(x))
+        pooled = x.mean(dim=1)
+        return self.classifier(pooled).squeeze(1)
+
+tf_clf = MiniTransformerTextClassifier(vocab_size=2000)
+sample_ids = torch.randint(1, 2000, size=(4, 80))
+print("Mini-Transformer Classifier Output Logits Shape:", tf_clf(sample_ids).shape)
+```
+
+---
+
+## Step 3: Generative Models in PyTorch — 2D Latent VAE & DCGAN on MNIST (Day 4 Generative Topic)
+
+Finally, let us implement both a **2D Variational Autoencoder (VAE)** and a **Deep Convolutional GAN (DCGAN)** on [Torchvision MNIST](https://docs.pytorch.org/vision/stable/datasets.html).
+
+```python
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class ConvVAE2D(nn.Module):
+    """
+    Convolutional Variational Autoencoder with a 2D latent space (z1, z2)
+    for direct classroom visualization of the continuous digit manifold.
+    """
+    def __init__(self, latent_dim: int = 2):
+        super().__init__()
+        self.encoder = nn.Sequential(
+            nn.Conv2d(1, 16, kernel_size=3, stride=2, padding=1),  # 28x28 -> 14x14
+            nn.ReLU(inplace=True),
+            nn.Conv2d(16, 32, kernel_size=3, stride=2, padding=1), # 14x14 -> 7x7
+            nn.ReLU(inplace=True),
+            nn.Flatten(),
+        )
+        self.fc_mu = nn.Linear(32 * 7 * 7, latent_dim)
+        self.fc_logvar = nn.Linear(32 * 7 * 7, latent_dim)
+
+        self.decoder_fc = nn.Linear(latent_dim, 32 * 7 * 7)
+        self.decoder_conv = nn.Sequential(
+            nn.ConvTranspose2d(32, 16, kernel_size=3, stride=2, padding=1, output_padding=1), # 7x7 -> 14x14
+            nn.ReLU(inplace=True),
+            nn.ConvTranspose2d(16, 1, kernel_size=3, stride=2, padding=1, output_padding=1),  # 14x14 -> 28x28
+            nn.Sigmoid(),
+        )
+
+    def reparameterize(self, mu: torch.Tensor, logvar: torch.Tensor) -> torch.Tensor:
+        if self.training:
+            std = torch.exp(0.5 * logvar)
+            eps = torch.randn_like(std)
+            return mu + std * eps
+        return mu
+
+    def forward(self, x: torch.Tensor):
+        h = self.encoder(x)
+        mu, logvar = self.fc_mu(h), self.fc_logvar(h)
+        z = self.reparameterize(mu, logvar)
+        h_dec = F.relu(self.decoder_fc(z)).view(-1, 32, 7, 7)
+        x_recon = self.decoder_conv(h_dec)
+        return x_recon, mu, logvar
+
+class DCGANGeneratorMNIST(nn.Module):
+    """Synthesizes 1x28x28 digits from 64-D Gaussian noise z ~ N(0, I)."""
+    def __init__(self, z_dim: int = 64):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.ConvTranspose2d(z_dim, 128, kernel_size=7, stride=1, padding=0, bias=False), # 7x7
+            nn.BatchNorm2d(128),
+            nn.ReLU(True),
+            nn.ConvTranspose2d(128, 64, kernel_size=4, stride=2, padding=1, bias=False),    # 14x14
+            nn.BatchNorm2d(64),
+            nn.ReLU(True),
+            nn.ConvTranspose2d(64, 1, kernel_size=4, stride=2, padding=1, bias=False),      # 28x28
+            nn.Tanh(),
+        )
+
+    def forward(self, z: torch.Tensor) -> torch.Tensor:
+        return self.net(z.view(z.size(0), z.size(1), 1, 1))
+
+class DCGANDiscriminatorMNIST(nn.Module):
+    """Scores 1x28x28 images as real vs. synthetic."""
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Conv2d(1, 64, kernel_size=4, stride=2, padding=1, bias=False),  # 14x14
+            nn.LeakyReLU(0.2, inplace=True),
+            nn.Conv2d(64, 128, kernel_size=4, stride=2, padding=1, bias=False), # 7x7
+            nn.BatchNorm2d(128),
+            nn.LeakyReLU(0.2, inplace=True),
+            nn.Flatten(),
+            nn.Linear(128 * 7 * 7, 1),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.net(x)
+
+## Verify shapes of ConvVAE2D and DCGAN pair
+vae_2d = ConvVAE2D(latent_dim=2)
+sample_mnist = torch.rand(8, 1, 28, 28)
+recon, mu, lv = vae_2d(sample_mnist)
+print("ConvVAE2D Recon Shape:", recon.shape, "| Latent mu Shape:", mu.shape)
+```
+
+::: {.callout-tip}
+#### Key Takeaways for Teaching Lab 4
+1. **Why `ConvTranspose2d` Needs `output_padding=1` when `stride=2, kernel_size=3, padding=1`:** For a transposed convolution, $H_{\text{out}} = (H_{\text{in}} - 1)S - 2P + K + P_{\text{out}}$. With $H_{\text{in}}=7, S=2, P=1, K=3$, $(7-1)(2) - 2 + 3 = 13$; adding `output_padding=1` restores exact doubling $7 \to 14 \to 28$.
+2. **Comparing Sequence Encoders (`BiLSTM` vs. `MiniTransformer`):** Have students time 5 epochs of `TextbookBiLSTMClassifier` vs. `MiniTransformerTextClassifier` on GPU. Because the Transformer computes all $T \times T$ token pairs in parallel matrix multiplications rather than a sequential `for t in range(T)` loop inside CUDNN, the Transformer scales far better on long sequences.
+:::

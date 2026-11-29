@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.31">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>1&nbsp; Day 1: Foundations of Machine Learning – Machine Learning: From Fundamentals to Emerging AI</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./day2.html" rel="next">
+<link href="./index.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-e1a5c8363afafaef2c763b6775fbf3ca.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-826932464022e464c3932bddb6868875.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar docked quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./day1.html">Part I: Days 1–5 Core Theory &amp; First Principles (Chapters 1–5)</a></li><li class="breadcrumb-item"><a href="./day1.html"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Day 1: Foundations of Machine Learning</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Machine Learning: From Fundamentals to Emerging AI</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface &amp; Programme Overview</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part I: Days 1–5 Core Theory &amp; First Principles (Chapters 1–5)</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./day1.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Day 1: Foundations of Machine Learning</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./day2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Day 2: Advanced Machine Learning — Ensembles, SVMs, Pipelines &amp; Unsupervised Discovery</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./day3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Day 3: Deep Learning &amp; Sequence Models — From Perceptrons to ResNets and LSTMs</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./day4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Day 4: Transformers &amp; Generative Models — Attention, VAEs, GANs and Diffusion</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./day5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Day 5: Large Language Models &amp; Applied Generative AI — Alignment, RAG, LoRA &amp; Responsible AI</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part II: Day 6 Hands-On Implementation Textbook (Chapters 6–10)</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./day6_hands_on_textbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Day 6 Complete Hands-On Master Guide: Keras vs. PyTorch &amp; Step-by-Step Implementation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./lab1_classical_ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Hands-On Lab 1: Framework Battle (Keras vs. PyTorch) &amp; Classical/Advanced ML</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./lab2_cnn_transfer.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Hands-On Lab 2: PyTorch CNN Overfitting Diagnostics &amp; ResNet Transfer Learning</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./lab3_rag_gradio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Hands-On Lab 3: LoRA Fine-Tuning &amp; FAISS/PyTorch RAG with Gradio</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./lab4_seq_genai.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Hands-On Lab 4: Sequence Models (BiLSTM), Self-Attention, VAE &amp; DCGAN in PyTorch</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./syllabus_mapping.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">Course Design, University Syllabus Mapping &amp; OBE Assessment Rubric</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./notebooks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">Hands-on Notebooks — Open in Google Colab</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#chapter-introduction-the-learning-problem" id="toc-chapter-introduction-the-learning-problem" class="nav-link active" data-scroll-target="#chapter-introduction-the-learning-problem"><span class="header-section-number">1.1</span> Chapter Introduction &amp; The Learning Problem</a>
+  <ul class="collapse">
+  <li><a href="#the-four-learning-paradigms" id="toc-the-four-learning-paradigms" class="nav-link" data-scroll-target="#the-four-learning-paradigms"><span class="header-section-number">1.1.1</span> The Four Learning Paradigms</a></li>
+  <li><a href="#statistical-learning-theory-empirical-risk-minimization" id="toc-statistical-learning-theory-empirical-risk-minimization" class="nav-link" data-scroll-target="#statistical-learning-theory-empirical-risk-minimization"><span class="header-section-number">1.1.2</span> Statistical Learning Theory &amp; Empirical Risk Minimization</a></li>
+  </ul></li>
+  <li><a href="#python-vectorization-exploratory-data-analysis-leakage-free-preprocessing" id="toc-python-vectorization-exploratory-data-analysis-leakage-free-preprocessing" class="nav-link" data-scroll-target="#python-vectorization-exploratory-data-analysis-leakage-free-preprocessing"><span class="header-section-number">1.2</span> Python Vectorization, Exploratory Data Analysis &amp; Leakage-Free Preprocessing</a>
+  <ul class="collapse">
+  <li><a href="#why-vectorization-beats-python-loops" id="toc-why-vectorization-beats-python-loops" class="nav-link" data-scroll-target="#why-vectorization-beats-python-loops"><span class="header-section-number">1.2.1</span> Why Vectorization Beats Python Loops</a></li>
+  <li><a href="#handling-missing-data-outliers-feature-scaling" id="toc-handling-missing-data-outliers-feature-scaling" class="nav-link" data-scroll-target="#handling-missing-data-outliers-feature-scaling"><span class="header-section-number">1.2.2</span> Handling Missing Data, Outliers &amp; Feature Scaling</a></li>
+  </ul></li>
+  <li><a href="#linear-regression-normal-equations-gradient-conditioning" id="toc-linear-regression-normal-equations-gradient-conditioning" class="nav-link" data-scroll-target="#linear-regression-normal-equations-gradient-conditioning"><span class="header-section-number">1.3</span> Linear Regression, Normal Equations &amp; Gradient Conditioning</a>
+  <ul class="collapse">
+  <li><a href="#gradient-descent-convergence-the-hessian-condition-number" id="toc-gradient-descent-convergence-the-hessian-condition-number" class="nav-link" data-scroll-target="#gradient-descent-convergence-the-hessian-condition-number"><span class="header-section-number">1.3.1</span> Gradient Descent Convergence &amp; The Hessian Condition Number</a></li>
+  </ul></li>
+  <li><a href="#core-classification-algorithms" id="toc-core-classification-algorithms" class="nav-link" data-scroll-target="#core-classification-algorithms"><span class="header-section-number">1.4</span> Core Classification Algorithms</a>
+  <ul class="collapse">
+  <li><a href="#logistic-regression-bernoulli-cross-entropy" id="toc-logistic-regression-bernoulli-cross-entropy" class="nav-link" data-scroll-target="#logistic-regression-bernoulli-cross-entropy"><span class="header-section-number">1.4.1</span> Logistic Regression &amp; Bernoulli Cross-Entropy</a></li>
+  <li><a href="#k-nearest-neighbors-k-nn-the-curse-of-dimensionality" id="toc-k-nearest-neighbors-k-nn-the-curse-of-dimensionality" class="nav-link" data-scroll-target="#k-nearest-neighbors-k-nn-the-curse-of-dimensionality"><span class="header-section-number">1.4.2</span> <span class="math inline">\(k\)</span>-Nearest Neighbors (<span class="math inline">\(k\)</span>-NN) &amp; The Curse of Dimensionality</a></li>
+  <li><a href="#decision-trees-shannon-entropy-vs.-gini-impurity" id="toc-decision-trees-shannon-entropy-vs.-gini-impurity" class="nav-link" data-scroll-target="#decision-trees-shannon-entropy-vs.-gini-impurity"><span class="header-section-number">1.4.3</span> Decision Trees: Shannon Entropy vs.&nbsp;Gini Impurity</a></li>
+  </ul></li>
+  <li><a href="#bias-variance-trade-off-regularization-evaluation-metrics" id="toc-bias-variance-trade-off-regularization-evaluation-metrics" class="nav-link" data-scroll-target="#bias-variance-trade-off-regularization-evaluation-metrics"><span class="header-section-number">1.5</span> Bias-Variance Trade-Off, Regularization &amp; Evaluation Metrics</a>
+  <ul class="collapse">
+  <li><a href="#from-scratch-python-implementation-ridge-regression-decision-stump-imbalance-metrics" id="toc-from-scratch-python-implementation-ridge-regression-decision-stump-imbalance-metrics" class="nav-link" data-scroll-target="#from-scratch-python-implementation-ridge-regression-decision-stump-imbalance-metrics"><span class="header-section-number">1.5.1</span> From-Scratch Python Implementation: Ridge Regression, Decision Stump &amp; Imbalance Metrics</a></li>
+  <li><a href="#day-1-sample-problems-worked-solutions" id="toc-day-1-sample-problems-worked-solutions" class="nav-link" data-scroll-target="#day-1-sample-problems-worked-solutions"><span class="header-section-number">1.5.2</span> Day 1 Sample Problems &amp; Worked Solutions</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./day1.html">Part I: Days 1–5 Core Theory &amp; First Principles (Chapters 1–5)</a></li><li class="breadcrumb-item"><a href="./day1.html"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Day 1: Foundations of Machine Learning</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-day1" class="quarto-section-identifier"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Day 1: Foundations of Machine Learning</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="chapter-introduction-the-learning-problem" class="level2" data-number="1.1">
+<h2 data-number="1.1" class="anchored" data-anchor-id="chapter-introduction-the-learning-problem"><span class="header-section-number">1.1</span> Chapter Introduction &amp; The Learning Problem</h2>
+<p>Machine learning replaces brittle, hand-crafted rule tables with parameterized mathematical functions <span class="math inline">\(f_{\boldsymbol{\theta}}: \mathcal{X} \to \mathcal{Y}\)</span> whose parameters <span class="math inline">\(\boldsymbol{\theta}\)</span> are inferred from observed data. Before writing a single training loop, an engineer or educator must distinguish the four nested concentric paradigms of modern artificial intelligence:</p>
+<ul>
+<li><strong>Artificial Intelligence (AI):</strong> Any computational system capable of goal-directed reasoning, search, planning, or perception—including symbolic logic, minimax search, and statistical learning.</li>
+<li><strong>Machine Learning (ML):</strong> The subset of AI where a system improves its performance <span class="math inline">\(P\)</span> on a task <span class="math inline">\(T\)</span> through statistical experience <span class="math inline">\(E\)</span> over a dataset <span class="math inline">\(\mathcal{D}\)</span>.</li>
+<li><strong>Deep Learning (DL):</strong> Hierarchical representation learning using compositions of differentiable non-linear transformations <span class="math inline">\(f(\mathbf{x}) = f^{[L]} \circ f^{[L-1]} \circ \dots \circ f^{[1]}(\mathbf{x})\)</span> optimized end-to-end via automatic differentiation.</li>
+<li><strong>Generative AI &amp; Large Language Models (LLMs):</strong> Probabilistic models trained via self-supervised objectives to approximate high-dimensional data distributions <span class="math inline">\(p_{\text{data}}(\mathbf{x})\)</span> or conditional sequence distributions <span class="math inline">\(P(w_t \mid w_{&lt;t})\)</span>.</li>
+</ul>
+<section id="the-four-learning-paradigms" class="level3" data-number="1.1.1">
+<h3 data-number="1.1.1" class="anchored" data-anchor-id="the-four-learning-paradigms"><span class="header-section-number">1.1.1</span> The Four Learning Paradigms</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Paradigm</th>
+<th style="text-align: left;">Data Structure</th>
+<th style="text-align: left;">Mathematical Objective</th>
+<th style="text-align: left;">Canonical Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Supervised Learning</strong></td>
+<td style="text-align: left;">Paired tuples <span class="math inline">\(\{(\mathbf{x}_i, y_i)\}_{i=1}^n\)</span></td>
+<td style="text-align: left;">Estimate conditional expectation <span class="math inline">\(\mathbb{E}[Y \mid \mathbf{X}=\mathbf{x}]\)</span> or posterior <span class="math inline">\(P(Y=c \mid \mathbf{x})\)</span></td>
+<td style="text-align: left;">OLS/Ridge Regression, Logistic Regression, SVM, ResNet</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Unsupervised Learning</strong></td>
+<td style="text-align: left;">Unlabeled vectors <span class="math inline">\(\{\mathbf{x}_i\}_{i=1}^n \subset \mathbb{R}^d\)</span></td>
+<td style="text-align: left;">Discover latent manifold, cluster partition, or density <span class="math inline">\(p(\mathbf{x})\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(k\)</span>-Means, DBSCAN, PCA, Autoencoders</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Self-Supervised Learning</strong></td>
+<td style="text-align: left;">Unlabeled corpus with pretext mask <span class="math inline">\(m(\mathbf{x})\)</span></td>
+<td style="text-align: left;">Predict masked or future substructure <span class="math inline">\(\mathbf{x}_{\text{masked}}\)</span> from <span class="math inline">\(\mathbf{x}_{\text{visible}}\)</span></td>
+<td style="text-align: left;">Word2Vec, BERT Masked LM, GPT Next-Token Prediction</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Reinforcement Learning</strong></td>
+<td style="text-align: left;">Markov Decision Process <span class="math inline">\((\mathcal{S}, \mathcal{A}, P, R, \gamma)\)</span></td>
+<td style="text-align: left;">Maximize expected discounted return <span class="math inline">\(J(\pi) = \mathbb{E}_{\tau \sim \pi}[\sum_{t=0}^\infty \gamma^t r_t]\)</span></td>
+<td style="text-align: left;">Q-Learning, PPO, RLHF for LLM alignment</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="statistical-learning-theory-empirical-risk-minimization" class="level3" data-number="1.1.2">
+<h3 data-number="1.1.2" class="anchored" data-anchor-id="statistical-learning-theory-empirical-risk-minimization"><span class="header-section-number">1.1.2</span> Statistical Learning Theory &amp; Empirical Risk Minimization</h3>
+<div id="def-erm" class="theorem definition">
+<p><span class="theorem-title"><strong>Definition 1.1 (Expected Risk vs.&nbsp;Empirical Risk)</strong></span> Let <span class="math inline">\((\mathcal{X}, \mathcal{Y})\)</span> be measurable input and output spaces equipped with an unknown joint probability distribution <span class="math inline">\(P(\mathbf{x}, y)\)</span>. Given a non-negative loss function <span class="math inline">\(\ell: \mathcal{Y} \times \mathcal{Y} \to [0, \infty)\)</span> and a hypothesis class <span class="math inline">\(\mathcal{H} = \{f_{\boldsymbol{\theta}} : \boldsymbol{\theta} \in \Theta\}\)</span>, the <strong>Expected (True) Risk</strong> of <span class="math inline">\(f_{\boldsymbol{\theta}}\)</span> is:</p>
+<p><span class="math display">\[R(f_{\boldsymbol{\theta}}) = \mathbb{E}_{(\mathbf{x}, y) \sim P}\big[\ell(f_{\boldsymbol{\theta}}(\mathbf{x}), y)\big] = \int_{\mathcal{X} \times \mathcal{Y}} \ell(f_{\boldsymbol{\theta}}(\mathbf{x}), y)\, dP(\mathbf{x}, y)\]</span></p>
+<p>Given an i.i.d. training sample <span class="math inline">\(\mathcal{D} = \{(\mathbf{x}_i, y_i)\}_{i=1}^n \sim P^n\)</span>, the <strong>Regularized Empirical Risk</strong> is:</p>
+<p><span class="math display">\[\hat{R}_{\lambda}(f_{\boldsymbol{\theta}}) = \frac{1}{n} \sum_{i=1}^{n} \ell(f_{\boldsymbol{\theta}}(\mathbf{x}_i), y_i) + \lambda \Omega(\boldsymbol{\theta})\]</span></p>
+<p>where <span class="math inline">\(\lambda \ge 0\)</span> is the regularization hyperparameter and <span class="math inline">\(\Omega(\boldsymbol{\theta})\)</span> is a complexity penalty on the parameters.</p>
+</div>
+<hr>
+</section>
+</section>
+<section id="python-vectorization-exploratory-data-analysis-leakage-free-preprocessing" class="level2" data-number="1.2">
+<h2 data-number="1.2" class="anchored" data-anchor-id="python-vectorization-exploratory-data-analysis-leakage-free-preprocessing"><span class="header-section-number">1.2</span> Python Vectorization, Exploratory Data Analysis &amp; Leakage-Free Preprocessing</h2>
+<section id="why-vectorization-beats-python-loops" class="level3" data-number="1.2.1">
+<h3 data-number="1.2.1" class="anchored" data-anchor-id="why-vectorization-beats-python-loops"><span class="header-section-number">1.2.1</span> Why Vectorization Beats Python Loops</h3>
+<p>In pure Python, iterating over <span class="math inline">\(n = 10^6\)</span> elements incurs dynamic type-checking and pointer dereferencing on every iteration. <code>NumPy</code> stores arrays as contiguous C/Fortran memory buffers (<code>float64</code> or <code>float32</code>) and dispatches arithmetic to SIMD-vectorized BLAS/LAPACK routines (such as <code>dgemm</code> for matrix multiplication <span class="math inline">\(\mathbf{C} = \alpha \mathbf{A}\mathbf{B} + \beta \mathbf{C}\)</span>).</p>
+</section>
+<section id="handling-missing-data-outliers-feature-scaling" class="level3" data-number="1.2.2">
+<h3 data-number="1.2.2" class="anchored" data-anchor-id="handling-missing-data-outliers-feature-scaling"><span class="header-section-number">1.2.2</span> Handling Missing Data, Outliers &amp; Feature Scaling</h3>
+<ol type="1">
+<li><strong>Missing Value Imputation:</strong> Under Missing At Random (MAR), symmetric numerical distributions are imputed with the training mean <span class="math inline">\(\bar{x}_j\)</span>, whereas skewed distributions (such as income or medical charges in <a href="https://www.kaggle.com/datasets/blastchar/telco-customer-churn">Telco Customer Churn</a>) require the <strong>training median</strong> <span class="math inline">\(\text{med}(x_j)\)</span> to resist extreme tail pull.</li>
+<li><strong>Outlier Detection:</strong>
+<ul>
+<li><strong>Parametric (<span class="math inline">\(Z\)</span>-score):</strong> Flag observations with <span class="math inline">\(|z_{ij}| = \frac{|x_{ij} - \mu_j|}{\sigma_j} &gt; 3.0\)</span>.</li>
+<li><strong>Non-Parametric (Tukey IQR):</strong> Given quartiles <span class="math inline">\(Q_1\)</span> (25th percentile) and <span class="math inline">\(Q_3\)</span> (75th percentile), let <span class="math inline">\(\text{IQR} = Q_3 - Q_1\)</span>; flag values outside <span class="math inline">\([Q_1 - 1.5\,\text{IQR},\; Q_3 + 1.5\,\text{IQR}]\)</span>.</li>
+</ul></li>
+<li><strong>Feature Scaling Transformations:</strong>
+<ul>
+<li><strong>Standardization (<span class="math inline">\(Z\)</span>-score):</strong> <span class="math inline">\(\tilde{x}_{ij} = \frac{x_{ij} - \mu_j}{\sigma_j}\)</span> (zero mean, unit variance; required for PCA, SVM, and regularized linear models).</li>
+<li><strong>Min-Max Scaling:</strong> <span class="math inline">\(\tilde{x}_{ij} = \frac{x_{ij} - x_{j,\min}}{x_{j,\max} - x_{j,\min}} \in [0, 1]\)</span> (sensitive to outliers; used for bounded pixel intensities).</li>
+<li><strong>Robust Scaling:</strong> <span class="math inline">\(\tilde{x}_{ij} = \frac{x_{ij} - \text{med}(x_j)}{\text{IQR}(x_j)}\)</span> (outlier-resistant).</li>
+</ul></li>
+</ol>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Important Concept in ML &amp; AI: The Golden Rule Against Data Leakage
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Never call <code>.fit()</code> or <code>.fit_transform()</code> of any imputer, scaler, encoder, or feature selector on the full dataset <span class="math inline">\(\mathbf{X}\)</span> before splitting into <span class="math inline">\(\mathbf{X}_{\text{train}}\)</span>, <span class="math inline">\(\mathbf{X}_{\text{val}}\)</span>, and <span class="math inline">\(\mathbf{X}_{\text{test}}\)</span>. Computing <span class="math inline">\(\mu_j\)</span> or <span class="math inline">\(\sigma_j\)</span> across test rows leaks test-distribution moments into the training pipeline, producing artificially inflated validation metrics that collapse in production. Always fit transformers strictly on <span class="math inline">\(\mathbf{X}_{\text{train}}\)</span> and apply <code>.transform()</code> to <span class="math inline">\(\mathbf{X}_{\text{val}}\)</span> and <span class="math inline">\(\mathbf{X}_{\text{test}}\)</span>.</p>
+</div>
+</div>
+<hr>
+</section>
+</section>
+<section id="linear-regression-normal-equations-gradient-conditioning" class="level2" data-number="1.3">
+<h2 data-number="1.3" class="anchored" data-anchor-id="linear-regression-normal-equations-gradient-conditioning"><span class="header-section-number">1.3</span> Linear Regression, Normal Equations &amp; Gradient Conditioning</h2>
+<div id="def-linear-model" class="theorem definition">
+<p><span class="theorem-title"><strong>Definition 1.2 (Gaussian Linear Regression Model)</strong></span> Let <span class="math inline">\(\mathbf{X} \in \mathbb{R}^{n \times (d+1)}\)</span> be the design matrix (with a leading column of ones for the intercept <span class="math inline">\(w_0\)</span>) and <span class="math inline">\(\mathbf{y} \in \mathbb{R}^n\)</span> be the continuous target vector. The classical linear model assumes:</p>
+<p><span class="math display">\[\mathbf{y} = \mathbf{X}\mathbf{w} + \boldsymbol{\varepsilon}, \qquad \boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \sigma^2 \mathbf{I}_n)\]</span></p>
+</div>
+<div id="thm-normal-eq" class="theorem">
+<p><span class="theorem-title"><strong>Theorem 1.1 (Equivalence of Gaussian MLE, Ordinary Least Squares, and Ridge Normal Equations)</strong></span> Under <a href="#def-linear-model" class="quarto-xref">Definition&nbsp;<span>1.2</span></a>: 1. Maximizing the log-likelihood <span class="math inline">\(\ell(\mathbf{w}) = \log p(\mathbf{y} \mid \mathbf{X}, \mathbf{w}, \sigma^2)\)</span> is equivalent to minimizing the Ordinary Least Squares (OLS) objective <span class="math inline">\(\mathcal{L}_{\text{OLS}}(\mathbf{w}) = \frac{1}{2n}\|\mathbf{X}\mathbf{w} - \mathbf{y}\|_2^2\)</span>. 2. Placing an isotropic Gaussian prior <span class="math inline">\(\mathbf{w} \sim \mathcal{N}(\mathbf{0}, \tau^2 \mathbf{I})\)</span> and computing the Maximum A Posteriori (MAP) estimate yields Ridge Regression with <span class="math inline">\(\lambda = \frac{\sigma^2}{n\tau^2}\)</span>, whose unique global minimizer for any <span class="math inline">\(\lambda &gt; 0\)</span> is:</p>
+<p><span class="math display">\[\mathbf{w}^*_{\text{Ridge}} = \left(\mathbf{X}^\top \mathbf{X} + n\lambda \mathbf{I}\right)^{-1} \mathbf{X}^\top \mathbf{y}\]</span></p>
+</div>
+<p><em>Proof.</em> Under <span class="math inline">\(\mathbf{y} \mid \mathbf{X}, \mathbf{w} \sim \mathcal{N}(\mathbf{X}\mathbf{w}, \sigma^2 \mathbf{I}_n)\)</span>, the log-likelihood is:</p>
+<p><span class="math display">\[\log p(\mathbf{y} \mid \mathbf{X}, \mathbf{w}) = -\frac{n}{2}\log(2\pi\sigma^2) - \frac{1}{2\sigma^2}\|\mathbf{y} - \mathbf{X}\mathbf{w}\|_2^2\]</span></p>
+<p>Maximizing with respect to <span class="math inline">\(\mathbf{w}\)</span> minimizes <span class="math inline">\(\frac{1}{2n}\|\mathbf{X}\mathbf{w} - \mathbf{y}\|_2^2\)</span>. Adding the Ridge penalty <span class="math inline">\(\frac{\lambda}{2}\|\mathbf{w}\|_2^2\)</span> gives:</p>
+<p><span class="math display">\[\mathcal{L}_{\text{Ridge}}(\mathbf{w}) = \frac{1}{2n}\left(\mathbf{w}^\top \mathbf{X}^\top \mathbf{X}\mathbf{w} - 2\mathbf{y}^\top \mathbf{X}\mathbf{w} + \mathbf{y}^\top \mathbf{y}\right) + \frac{\lambda}{2}\mathbf{w}^\top \mathbf{w}\]</span></p>
+<p>Using the matrix calculus identities <span class="math inline">\(\nabla_{\mathbf{w}}(\mathbf{w}^\top \mathbf{A}\mathbf{w}) = 2\mathbf{A}\mathbf{w}\)</span> (for symmetric <span class="math inline">\(\mathbf{A}\)</span>) and <span class="math inline">\(\nabla_{\mathbf{w}}(\mathbf{b}^\top \mathbf{w}) = \mathbf{b}\)</span>:</p>
+<p><span class="math display">\[\nabla_{\mathbf{w}}\mathcal{L}_{\text{Ridge}}(\mathbf{w}) = \frac{1}{n}\left(\mathbf{X}^\top \mathbf{X}\mathbf{w} - \mathbf{X}^\top \mathbf{y}\right) + \lambda\mathbf{w} = \mathbf{0} \implies \left(\mathbf{X}^\top \mathbf{X} + n\lambda \mathbf{I}\right)\mathbf{w}^* = \mathbf{X}^\top \mathbf{y}\]</span></p>
+<p>Because <span class="math inline">\(\mathbf{X}^\top \mathbf{X}\)</span> is positive semi-definite (<span class="math inline">\(\mathbf{v}^\top \mathbf{X}^\top \mathbf{X}\mathbf{v} = \|\mathbf{X}\mathbf{v}\|_2^2 \ge 0\)</span>), its eigenvalues satisfy <span class="math inline">\(\mu_j \ge 0\)</span>. Adding <span class="math inline">\(n\lambda \mathbf{I}\)</span> shifts every eigenvalue to <span class="math inline">\(\mu_j + n\lambda &gt; 0\)</span>, making <span class="math inline">\(\mathbf{X}^\top \mathbf{X} + n\lambda \mathbf{I}\)</span> strictly positive definite and invertible even when <span class="math inline">\(\text{rank}(\mathbf{X}) &lt; d+1\)</span>. <span class="math inline">\(\blacksquare\)</span></p>
+<section id="gradient-descent-convergence-the-hessian-condition-number" class="level3" data-number="1.3.1">
+<h3 data-number="1.3.1" class="anchored" data-anchor-id="gradient-descent-convergence-the-hessian-condition-number"><span class="header-section-number">1.3.1</span> Gradient Descent Convergence &amp; The Hessian Condition Number</h3>
+<p>When <span class="math inline">\(d &gt; 10^4\)</span>, inverting <span class="math inline">\(\mathbf{X}^\top \mathbf{X}\)</span> costs <span class="math inline">\(\mathcal{O}(d^3)\)</span> operations. Instead, we iterate <strong>Batch Gradient Descent</strong>:</p>
+<p><span class="math display">\[\mathbf{w}^{(t+1)} = \mathbf{w}^{(t)} - \eta \nabla_{\mathbf{w}}\mathcal{L}(\mathbf{w}^{(t)}) = \mathbf{w}^{(t)} - \frac{\eta}{n}\mathbf{X}^\top\big(\mathbf{X}\mathbf{w}^{(t)} - \mathbf{y}\big)\]</span></p>
+<p>The Hessian of <span class="math inline">\(\mathcal{L}_{\text{OLS}}\)</span> is <span class="math inline">\(\mathbf{H} = \frac{1}{n}\mathbf{X}^\top \mathbf{X}\)</span>. For gradient descent to converge, the step size must satisfy <span class="math inline">\(0 &lt; \eta &lt; \frac{2}{\lambda_{\max}(\mathbf{H})}\)</span>, and the contraction rate per step is governed by the <strong>condition number</strong> <span class="math inline">\(\kappa(\mathbf{H}) = \frac{\lambda_{\max}(\mathbf{H})}{\lambda_{\min}(\mathbf{H})}\)</span>. When features have wildly different scales (e.g., age in <span class="math inline">\([20, 80]\)</span> vs.&nbsp;annual salary in <span class="math inline">\([2\times 10^5, 5\times 10^6]\)</span>), <span class="math inline">\(\kappa(\mathbf{H}) \gg 10^6\)</span>, creating narrow canyon contours where gradient descent zig-zags slowly. Standardizing features brings <span class="math inline">\(\kappa(\mathbf{H})\)</span> close to <span class="math inline">\(1\)</span>.</p>
+<div id="exm-ols-hand" class="theorem example">
+<p><span class="theorem-title"><strong>Example 1.1 (Worked Example: 1 Step of Vectorized Gradient Descent vs.&nbsp;Exact Normal Equation)</strong></span> Suppose we have <span class="math inline">\(n=3\)</span> points <span class="math inline">\((x_1, y_1)=(1, 2)\)</span>, <span class="math inline">\((x_2, y_2)=(2, 3)\)</span>, <span class="math inline">\((x_3, y_3)=(3, 5)\)</span> with design matrix <span class="math inline">\(\mathbf{X} = \begin{bmatrix} 1 &amp; 1 \\ 1 &amp; 2 \\ 1 &amp; 3 \end{bmatrix}\)</span> and <span class="math inline">\(\mathbf{y} = \begin{bmatrix} 2 \\ 3 \\ 5 \end{bmatrix}\)</span>.</p>
+<ol type="1">
+<li><p><strong>Exact OLS Solution:</strong> <span class="math display">\[\mathbf{X}^\top \mathbf{X} = \begin{bmatrix} 3 &amp; 6 \\ 6 &amp; 14 \end{bmatrix}, \quad (\mathbf{X}^\top \mathbf{X})^{-1} = \frac{1}{42 - 36}\begin{bmatrix} 14 &amp; -6 \\ -6 &amp; 3 \end{bmatrix} = \begin{bmatrix} 7/3 &amp; -1 \\ -1 &amp; 1/2 \end{bmatrix}, \quad \mathbf{X}^\top \mathbf{y} = \begin{bmatrix} 10 \\ 23 \end{bmatrix}\]</span> <span class="math display">\[\mathbf{w}^* = \begin{bmatrix} 7/3 &amp; -1 \\ -1 &amp; 1/2 \end{bmatrix}\begin{bmatrix} 10 \\ 23 \end{bmatrix} = \begin{bmatrix} 1/3 \\ 3/2 \end{bmatrix} \approx \begin{bmatrix} 0.333 \\ 1.500 \end{bmatrix}\]</span></p></li>
+<li><p><strong>One Gradient Descent Step from <span class="math inline">\(\mathbf{w}^{(0)} = [0, 0]^\top\)</span> with <span class="math inline">\(\eta = 0.1\)</span>:</strong> <span class="math display">\[\nabla_{\mathbf{w}}\mathcal{L}(\mathbf{w}^{(0)}) = -\frac{1}{3}\mathbf{X}^\top \mathbf{y} = \begin{bmatrix} -10/3 \\ -23/3 \end{bmatrix} \implies \mathbf{w}^{(1)} = \begin{bmatrix} 0 \\ 0 \end{bmatrix} - 0.1 \begin{bmatrix} -3.333 \\ -7.667 \end{bmatrix} = \begin{bmatrix} 0.333 \\ 0.767 \end{bmatrix}\]</span></p></li>
+</ol>
+</div>
+<hr>
+</section>
+</section>
+<section id="core-classification-algorithms" class="level2" data-number="1.4">
+<h2 data-number="1.4" class="anchored" data-anchor-id="core-classification-algorithms"><span class="header-section-number">1.4</span> Core Classification Algorithms</h2>
+<section id="logistic-regression-bernoulli-cross-entropy" class="level3" data-number="1.4.1">
+<h3 data-number="1.4.1" class="anchored" data-anchor-id="logistic-regression-bernoulli-cross-entropy"><span class="header-section-number">1.4.1</span> Logistic Regression &amp; Bernoulli Cross-Entropy</h3>
+<p>For binary classification <span class="math inline">\(y_i \in \{0, 1\}\)</span>, we pass the linear logit <span class="math inline">\(z_i = \mathbf{x}_i^\top \mathbf{w} + b\)</span> through the <strong>logistic sigmoid</strong> <span class="math inline">\(\sigma(z) = \frac{1}{1 + e^{-z}}\)</span>, whose derivative satisfies the self-referential identity:</p>
+<p><span class="math display">\[\sigma'(z) = \frac{e^{-z}}{(1+e^{-z})^2} = \sigma(z)\big(1 - \sigma(z)\big)\]</span></p>
+<div id="prp-bce-grad" class="theorem proposition">
+<p><span class="theorem-title"><strong>Proposition 1.1 (Gradient of Binary Cross-Entropy Loss)</strong></span> Given <span class="math inline">\(\hat{p}_i = \sigma(\mathbf{x}_i^\top \mathbf{w} + b)\)</span>, the negative log-likelihood of <span class="math inline">\(y_i \sim \text{Bernoulli}(\hat{p}_i)\)</span> divided by <span class="math inline">\(n\)</span> is the Binary Cross-Entropy (BCE) loss:</p>
+<p><span class="math display">\[\mathcal{L}_{\text{BCE}}(\mathbf{w}, b) = -\frac{1}{n}\sum_{i=1}^n \big[y_i \log \hat{p}_i + (1-y_i)\log(1-\hat{p}_i)\big]\]</span></p>
+<p>Its gradient with respect to <span class="math inline">\(\mathbf{w}\)</span> takes the identical functional form as linear regression residuals:</p>
+<p><span class="math display">\[\nabla_{\mathbf{w}}\mathcal{L}_{\text{BCE}} = \frac{1}{n}\mathbf{X}^\top (\hat{\mathbf{p}} - \mathbf{y})\]</span></p>
+</div>
+<p><em>Proof.</em> By the chain rule on sample <span class="math inline">\(i\)</span>, <span class="math inline">\(\frac{\partial \ell_i}{\partial \hat{p}_i} = -\frac{y_i}{\hat{p}_i} + \frac{1-y_i}{1-\hat{p}_i} = \frac{\hat{p}_i - y_i}{\hat{p}_i(1-\hat{p}_i)}\)</span>. Multiplying by <span class="math inline">\(\frac{\partial \hat{p}_i}{\partial z_i} = \hat{p}_i(1-\hat{p}_i)\)</span> cancels the denominator exactly, leaving <span class="math inline">\(\frac{\partial \ell_i}{\partial z_i} = \hat{p}_i - y_i\)</span>. Multiplying by <span class="math inline">\(\nabla_{\mathbf{w}}z_i = \mathbf{x}_i\)</span> and averaging over <span class="math inline">\(n\)</span> yields <span class="math inline">\(\frac{1}{n}\mathbf{X}^\top(\hat{\mathbf{p}} - \mathbf{y})\)</span>. <span class="math inline">\(\blacksquare\)</span></p>
+</section>
+<section id="k-nearest-neighbors-k-nn-the-curse-of-dimensionality" class="level3" data-number="1.4.2">
+<h3 data-number="1.4.2" class="anchored" data-anchor-id="k-nearest-neighbors-k-nn-the-curse-of-dimensionality"><span class="header-section-number">1.4.2</span> <span class="math inline">\(k\)</span>-Nearest Neighbors (<span class="math inline">\(k\)</span>-NN) &amp; The Curse of Dimensionality</h3>
+<p>Given a query point <span class="math inline">\(\mathbf{x}_q \in \mathbb{R}^d\)</span>, <span class="math inline">\(k\)</span>-NN finds the index set <span class="math inline">\(\mathcal{N}_k(\mathbf{x}_q)\)</span> of the <span class="math inline">\(k\)</span> closest training points under the Minkowski <span class="math inline">\(L_p\)</span> metric <span class="math inline">\(d_p(\mathbf{x}, \mathbf{x}') = \left(\sum_{j=1}^d |x_j - x'_j|^p\right)^{1/p}\)</span> and predicts via majority vote <span class="math inline">\(\hat{y} = \arg\max_{c} \sum_{i \in \mathcal{N}_k(\mathbf{x}_q)} \mathbb{I}[y_i = c]\)</span>.</p>
+<p>Why does <span class="math inline">\(k\)</span>-NN degrade in high dimensions (<span class="math inline">\(d &gt; 50\)</span>)? In the unit hypercube <span class="math inline">\([0, 1]^d\)</span>, to capture a small fraction <span class="math inline">\(r \in (0, 1)\)</span> of the data volume inside a sub-hypercube, the required side length along each coordinate axis is <span class="math inline">\(\ell = r^{1/d}\)</span>. For <span class="math inline">\(r = 0.01\)</span> and <span class="math inline">\(d = 100\)</span>, <span class="math inline">\(\ell = 0.01^{0.01} \approx 0.955\)</span>—meaning a “local” neighborhood must span <span class="math inline">\(95.5\%\)</span> of the range of every feature, destroying locality.</p>
+</section>
+<section id="decision-trees-shannon-entropy-vs.-gini-impurity" class="level3" data-number="1.4.3">
+<h3 data-number="1.4.3" class="anchored" data-anchor-id="decision-trees-shannon-entropy-vs.-gini-impurity"><span class="header-section-number">1.4.3</span> Decision Trees: Shannon Entropy vs.&nbsp;Gini Impurity</h3>
+<p>At node <span class="math inline">\(m\)</span> containing <span class="math inline">\(N_m\)</span> samples with empirical class proportions <span class="math inline">\(p_{mc} = \frac{1}{N_m}\sum_{i \in \mathcal{R}_m} \mathbb{I}[y_i = c]\)</span> across <span class="math inline">\(C\)</span> classes, impurity is measured by:</p>
+<p><span class="math display">\[H(\mathcal{R}_m) = -\sum_{c=1}^{C} p_{mc} \log_2 p_{mc} \quad \text{(Shannon Entropy)}, \qquad G(\mathcal{R}_m) = \sum_{c=1}^{C} p_{mc}(1 - p_{mc}) = 1 - \sum_{c=1}^{C} p_{mc}^2 \quad \text{(Gini Impurity)}\]</span></p>
+<p>Note that using the first-order Taylor approximation <span class="math inline">\(\ln(p_{mc}) \approx p_{mc} - 1\)</span> around <span class="math inline">\(p_{mc}=1\)</span>, Shannon entropy is directly approximated by Gini impurity.</p>
+<div id="exm-gini-split" class="theorem example">
+<p><span class="theorem-title"><strong>Example 1.2 (Worked Example: Computing Gini Information Gain for a Binary Split)</strong></span> Suppose a root node has <span class="math inline">\(N=10\)</span> samples (<span class="math inline">\(6\)</span> Positive, <span class="math inline">\(4\)</span> Negative). 1. <strong>Root Gini:</strong> <span class="math inline">\(G(\text{Root}) = 1 - \left((0.6)^2 + (0.4)^2\right) = 1 - (0.36 + 0.16) = 0.48\)</span>. 2. <strong>Candidate Split <span class="math inline">\(x_1 \le 2.5\)</span>:</strong> Sends <span class="math inline">\(5\)</span> samples to Left (<span class="math inline">\(4\)</span> Pos, <span class="math inline">\(1\)</span> Neg) and <span class="math inline">\(5\)</span> samples to Right (<span class="math inline">\(2\)</span> Pos, <span class="math inline">\(3\)</span> Neg). - <span class="math inline">\(G(\text{Left}) = 1 - (0.8^2 + 0.2^2) = 1 - 0.68 = 0.32\)</span>. - <span class="math inline">\(G(\text{Right}) = 1 - (0.4^2 + 0.6^2) = 0.48\)</span>. 3. <strong>Weighted Child Impurity &amp; Gain:</strong> <span class="math display">\[G_{\text{split}} = \frac{5}{10}(0.32) + \frac{5}{10}(0.48) = 0.40 \implies \Delta G = 0.48 - 0.40 = 0.08\]</span></p>
+</div>
+<hr>
+</section>
+</section>
+<section id="bias-variance-trade-off-regularization-evaluation-metrics" class="level2" data-number="1.5">
+<h2 data-number="1.5" class="anchored" data-anchor-id="bias-variance-trade-off-regularization-evaluation-metrics"><span class="header-section-number">1.5</span> Bias-Variance Trade-Off, Regularization &amp; Evaluation Metrics</h2>
+<div id="thm-bias-variance" class="theorem">
+<p><span class="theorem-title"><strong>Theorem 1.2 (Bias-Variance Decomposition of Mean Squared Error)</strong></span> Assume <span class="math inline">\(y = f(\mathbf{x}) + \varepsilon\)</span> where <span class="math inline">\(\mathbb{E}[\varepsilon]=0\)</span> and <span class="math inline">\(\text{Var}(\varepsilon)=\sigma^2\)</span>. For any estimator <span class="math inline">\(\hat{f}_{\mathcal{D}}(\mathbf{x})\)</span> trained on random sample <span class="math inline">\(\mathcal{D} \sim P^n\)</span>, the expected out-of-sample squared error at <span class="math inline">\(\mathbf{x}\)</span> decomposes into three non-negative terms:</p>
+<p><span class="math display">\[\mathbb{E}_{\mathcal{D}, \varepsilon}\Big[\big(y - \hat{f}_{\mathcal{D}}(\mathbf{x})\big)^2\Big] = \underbrace{\Big(\mathbb{E}_{\mathcal{D}}[\hat{f}_{\mathcal{D}}(\mathbf{x})] - f(\mathbf{x})\Big)^2}_{\text{Bias}^2(\hat{f}(\mathbf{x}))} + \underbrace{\mathbb{E}_{\mathcal{D}}\Big[\big(\hat{f}_{\mathcal{D}}(\mathbf{x}) - \mathbb{E}_{\mathcal{D}}[\hat{f}_{\mathcal{D}}(\mathbf{x})]\big)^2\Big]}_{\text{Variance}(\hat{f}(\mathbf{x}))} + \underbrace{\sigma^2}_{\text{Irreducible Noise}}\]</span></p>
+</div>
+<p><em>Proof.</em> Write <span class="math inline">\(y - \hat{f} = (y - f) + (f - \bar{f}) + (\bar{f} - \hat{f})\)</span> where <span class="math inline">\(\bar{f} = \mathbb{E}_{\mathcal{D}}[\hat{f}_{\mathcal{D}}(\mathbf{x})]\)</span>. Squaring and taking expectation over <span class="math inline">\(\mathcal{D}\)</span> and <span class="math inline">\(\varepsilon\)</span>, all cross-terms vanish because <span class="math inline">\(\mathbb{E}[\varepsilon] = 0\)</span> (independent of <span class="math inline">\(\mathcal{D}\)</span>) and <span class="math inline">\(\mathbb{E}_{\mathcal{D}}[\bar{f} - \hat{f}] = \bar{f} - \bar{f} = 0\)</span>, leaving <span class="math inline">\(\sigma^2 + (f - \bar{f})^2 + \mathbb{E}_{\mathcal{D}}[(\hat{f} - \bar{f})^2]\)</span>. <span class="math inline">\(\blacksquare\)</span></p>
+<section id="from-scratch-python-implementation-ridge-regression-decision-stump-imbalance-metrics" class="level3" data-number="1.5.1">
+<h3 data-number="1.5.1" class="anchored" data-anchor-id="from-scratch-python-implementation-ridge-regression-decision-stump-imbalance-metrics"><span class="header-section-number">1.5.1</span> From-Scratch Python Implementation: Ridge Regression, Decision Stump &amp; Imbalance Metrics</h3>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ScratchRidgeRegression:</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Closed-form Normal Equation and Batch Gradient Descent for L2-regularized Linear Regression."""</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, reg_lambda: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.1</span>, lr: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.05</span>, epochs: <span class="bu">int</span> <span class="op">=</span> <span class="dv">300</span>):</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.reg_lambda <span class="op">=</span> reg_lambda</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.lr <span class="op">=</span> lr</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.epochs <span class="op">=</span> epochs</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.w <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.b <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> fit_closed_form(<span class="va">self</span>, X: np.ndarray, y: np.ndarray):</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        n, d <span class="op">=</span> X.shape</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        X_aug <span class="op">=</span> np.c_[np.ones(n), X]</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>        reg_eye <span class="op">=</span> np.eye(d <span class="op">+</span> <span class="dv">1</span>) <span class="op">*</span> (n <span class="op">*</span> <span class="va">self</span>.reg_lambda)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>        reg_eye[<span class="dv">0</span>, <span class="dv">0</span>] <span class="op">=</span> <span class="fl">0.0</span>  <span class="co"># Do not regularize intercept b</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>        theta <span class="op">=</span> np.linalg.solve(X_aug.T <span class="op">@</span> X_aug <span class="op">+</span> reg_eye, X_aug.T <span class="op">@</span> y)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.b, <span class="va">self</span>.w <span class="op">=</span> <span class="bu">float</span>(theta[<span class="dv">0</span>]), theta[<span class="dv">1</span>:]</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">self</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> fit_gd(<span class="va">self</span>, X: np.ndarray, y: np.ndarray):</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>        n, d <span class="op">=</span> X.shape</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.w <span class="op">=</span> np.zeros(d)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.b <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="va">self</span>.epochs):</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>            err <span class="op">=</span> (X <span class="op">@</span> <span class="va">self</span>.w <span class="op">+</span> <span class="va">self</span>.b) <span class="op">-</span> y</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>            dw <span class="op">=</span> (<span class="fl">1.0</span> <span class="op">/</span> n) <span class="op">*</span> (X.T <span class="op">@</span> err) <span class="op">+</span> <span class="va">self</span>.reg_lambda <span class="op">*</span> <span class="va">self</span>.w</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>            db <span class="op">=</span> <span class="bu">float</span>(np.mean(err))</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>            <span class="va">self</span>.w <span class="op">-=</span> <span class="va">self</span>.lr <span class="op">*</span> dw</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>            <span class="va">self</span>.b <span class="op">-=</span> <span class="va">self</span>.lr <span class="op">*</span> db</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">self</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> predict(<span class="va">self</span>, X: np.ndarray) <span class="op">-&gt;</span> np.ndarray:</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> X <span class="op">@</span> <span class="va">self</span>.w <span class="op">+</span> <span class="va">self</span>.b</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> binary_classification_report_scratch(y_true: np.ndarray, y_prob: np.ndarray, threshold: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.5</span>):</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>    y_pred <span class="op">=</span> (y_prob <span class="op">&gt;=</span> threshold).astype(<span class="bu">int</span>)</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>    tp <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>((y_true <span class="op">==</span> <span class="dv">1</span>) <span class="op">&amp;</span> (y_pred <span class="op">==</span> <span class="dv">1</span>)))</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    fp <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>((y_true <span class="op">==</span> <span class="dv">0</span>) <span class="op">&amp;</span> (y_pred <span class="op">==</span> <span class="dv">1</span>)))</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    tn <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>((y_true <span class="op">==</span> <span class="dv">0</span>) <span class="op">&amp;</span> (y_pred <span class="op">==</span> <span class="dv">0</span>)))</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    fn <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>((y_true <span class="op">==</span> <span class="dv">1</span>) <span class="op">&amp;</span> (y_pred <span class="op">==</span> <span class="dv">0</span>)))</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    precision <span class="op">=</span> tp <span class="op">/</span> <span class="bu">max</span>(<span class="dv">1</span>, tp <span class="op">+</span> fp)</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    recall <span class="op">=</span> tp <span class="op">/</span> <span class="bu">max</span>(<span class="dv">1</span>, tp <span class="op">+</span> fn)</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>    f1 <span class="op">=</span> (<span class="dv">2</span> <span class="op">*</span> precision <span class="op">*</span> recall) <span class="op">/</span> <span class="bu">max</span>(<span class="fl">1e-12</span>, precision <span class="op">+</span> recall)</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"TP"</span>: tp, <span class="st">"FP"</span>: fp, <span class="st">"TN"</span>: tn, <span class="st">"FN"</span>: fn, <span class="st">"Precision"</span>: <span class="bu">round</span>(precision, <span class="dv">4</span>), <span class="st">"Recall"</span>: <span class="bu">round</span>(recall, <span class="dv">4</span>), <span class="st">"F1"</span>: <span class="bu">round</span>(f1, <span class="dv">4</span>)}</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a><span class="co"># Verification on synthetic data</span></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">42</span>)</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>X_syn <span class="op">=</span> rng.normal(size<span class="op">=</span>(<span class="dv">200</span>, <span class="dv">3</span>))</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>true_w <span class="op">=</span> np.array([<span class="fl">2.5</span>, <span class="op">-</span><span class="fl">1.2</span>, <span class="fl">0.8</span>])</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>y_syn <span class="op">=</span> <span class="fl">1.5</span> <span class="op">+</span> X_syn <span class="op">@</span> true_w <span class="op">+</span> rng.normal(scale<span class="op">=</span><span class="fl">0.2</span>, size<span class="op">=</span><span class="dv">200</span>)</span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>m_cf <span class="op">=</span> ScratchRidgeRegression(reg_lambda<span class="op">=</span><span class="fl">0.05</span>).fit_closed_form(X_syn, y_syn)</span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>m_gd <span class="op">=</span> ScratchRidgeRegression(reg_lambda<span class="op">=</span><span class="fl">0.05</span>, lr<span class="op">=</span><span class="fl">0.1</span>, epochs<span class="op">=</span><span class="dv">400</span>).fit_gd(X_syn, y_syn)</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Closed-form weights :"</span>, np.<span class="bu">round</span>(m_cf.w, <span class="dv">4</span>), <span class="st">"Intercept:"</span>, <span class="bu">round</span>(m_cf.b, <span class="dv">4</span>))</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Grad-Descent weights:"</span>, np.<span class="bu">round</span>(m_gd.w, <span class="dv">4</span>), <span class="st">"Intercept:"</span>, <span class="bu">round</span>(m_gd.b, <span class="dv">4</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Chapter 1 Key Takeaways
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><strong>Regularization as Spectral Conditioning:</strong> Ridge (<span class="math inline">\(L_2\)</span>) adds <span class="math inline">\(n\lambda\)</span> to every eigenvalue of <span class="math inline">\(\mathbf{X}^\top \mathbf{X}\)</span>, shrinking correlated weights smoothly; Lasso (<span class="math inline">\(L_1\)</span>) imposes diamond-shaped <span class="math inline">\(\ell_1\)</span>-ball level sets whose corners lie on coordinate axes, driving uninformative weights to exact zero.</li>
+<li><strong>Cross-Entropy Cancels Sigmoid Saturation:</strong> Never use Mean Squared Error with a sigmoid output layer for classification—its gradient <span class="math inline">\(\frac{\partial \mathcal{L}}{\partial z} = (\hat{p}-y)\hat{p}(1-\hat{p})\)</span> vanishes when <span class="math inline">\(\hat{p} \in \{0, 1\}\)</span> even if the prediction is completely wrong. Binary Cross-Entropy divides out <span class="math inline">\(\hat{p}(1-\hat{p})\)</span>, yielding a linear error signal <span class="math inline">\(\hat{p}-y\)</span>.</li>
+<li><strong>Imbalanced Evaluation:</strong> When the positive class represents <span class="math inline">\(&lt;10\%\)</span> of data, a dummy classifier predicting all <span class="math inline">\(0\)</span>s achieves <span class="math inline">\(&gt;90\%\)</span> accuracy and high ROC-AUC (due to large <span class="math inline">\(\text{TN}\)</span>). Always track <strong>PR-AUC</strong> (<code>average_precision_score</code>), <strong>F1</strong>, and class-weighted losses.</li>
+</ol>
+</div>
+</div>
+</section>
+<section id="day-1-sample-problems-worked-solutions" class="level3" data-number="1.5.2">
+<h3 data-number="1.5.2" class="anchored" data-anchor-id="day-1-sample-problems-worked-solutions"><span class="header-section-number">1.5.2</span> Day 1 Sample Problems &amp; Worked Solutions</h3>
+<ol type="1">
+<li><strong>Problem 1.1 (Subgradient of Lasso Regression):</strong> Derive the coordinate-wise soft-thresholding condition for 1D Lasso <span class="math inline">\(\min_w \frac{1}{2n}\sum_{i=1}^n (x_i w - y_i)^2 + \lambda |w|\)</span> assuming normalized feature <span class="math inline">\(\frac{1}{n}\sum_{i=1}^n x_i^2 = 1\)</span>.
+<ul>
+<li><em>Solution:</em> Let <span class="math inline">\(\rho = \frac{1}{n}\sum_{i=1}^n x_i y_i\)</span> be the OLS correlation. The subdifferential of <span class="math inline">\(\mathcal{L}(w)\)</span> is <span class="math inline">\(\partial \mathcal{L}(w) = w - \rho + \lambda \cdot \text{sign}(w)\)</span> for <span class="math inline">\(w \ne 0\)</span>, and <span class="math inline">\([-\rho - \lambda, -\rho + \lambda]\)</span> at <span class="math inline">\(w = 0\)</span>. Setting <span class="math inline">\(0 \in \partial \mathcal{L}(w)\)</span> yields the <strong>Soft-Thresholding Operator</strong> <span class="math inline">\(w^* = S_\lambda(\rho) = \text{sign}(\rho)\max(0, |\rho| - \lambda)\)</span>. Thus any feature with <span class="math inline">\(|\rho| \le \lambda\)</span> is zeroed out exactly.</li>
+</ul></li>
+<li><strong>Problem 1.2 (SMOTE Geometry):</strong> Explain mathematically how Synthetic Minority Over-sampling Technique (SMOTE) generates synthetic minority points and why applying SMOTE <em>before</em> <code>k</code>-fold splitting causes severe validation leakage.
+<ul>
+<li><em>Solution:</em> For a minority sample <span class="math inline">\(\mathbf{x}_i\)</span>, SMOTE selects one of its <span class="math inline">\(k\)</span> minority nearest neighbors <span class="math inline">\(\mathbf{x}_{zi}\)</span> at random and interpolates <span class="math inline">\(\mathbf{x}_{\text{new}} = \mathbf{x}_i + u(\mathbf{x}_{zi} - \mathbf{x}_i)\)</span> with <span class="math inline">\(u \sim \text{Uniform}(0, 1)\)</span>. If run before splitting, convex combinations of validation points appear in the training fold, placing near-duplicate twins across train and validation splits.</li>
+</ul></li>
+</ol>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./index.html" class="pagination-link" aria-label="Preface &amp; Programme Overview">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Preface &amp; Programme Overview</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./day2.html" class="pagination-link" aria-label="Day 2: Advanced Machine Learning — Ensembles, SVMs, Pipelines &amp; Unsupervised Discovery">
+        <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Day 2: Advanced Machine Learning — Ensembles, SVMs, Pipelines &amp; Unsupervised Discovery</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>FDP: Machine Learning — From Fundamentals to Emerging AI (30 Nov – 5 Dec 2026)</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>SJCET, Palai</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

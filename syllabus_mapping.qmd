@@ -1,0 +1,38 @@
+# Course Design, University Syllabus Mapping & OBE Assessment Rubric {#sec-appendix-syllabus}
+
+## Mapping FDP Modules to University Syllabus Outcomes
+
+To maximize institutional impact for NBA/NAAC outcome-based education (OBE) audits, the table below maps the six days of this FDP directly to standard undergraduate B.Tech (CSE / AI & DS / ECE) and postgraduate M.Tech Machine Learning & Deep Learning laboratory courses.
+
+| FDP Day & Lab Module | University Course Module | Bloom's Taxonomy Level | Deliverable Student Experiment |
+| :--- | :--- | :--- | :--- |
+| **Days 1–2 & Lab 1**<br>Classical ML & Pipelines | **Machine Learning Lab**<br>(Supervised, Unsupervised & Ensembles) | **L4 (Analyze)** & **L5 (Evaluate)** | Implement scratch regularized logistic regression and evaluate a leakage-free `ColumnTransformer` + `GradientBoosting` pipeline on [Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn). |
+| **Day 3 & Lab 2**<br>CNNs & Transfer Learning | **Deep Learning Lab**<br>(Computer Vision & ConvNets) | **L4 (Analyze)** & **L6 (Create)** | Diagnose CNN overfitting on [Torchvision CIFAR-10](https://docs.pytorch.org/vision/stable/datasets.html) and fine-tune a class-weighted `ResNet-18` on [Chest X-Ray Pneumonia](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia). |
+| **Days 4–5 & Lab 3**<br>Transformers, LLMs & RAG | **Generative AI / NLP Elective Lab** or **S7 Mini-Project** | **L5 (Evaluate)** & **L6 (Create)** | Build an L2-normalized [FAISS](https://github.com/facebookresearch/faiss) dense retrieval pipeline on [SQuAD](https://huggingface.co/datasets/rajpurkar/squad) and deploy a citation-grounded Gradio QA app. |
+| **Days 3–4 & Lab 4**<br>Sequence & Generative Models | **Deep Learning Lab**<br>(Sequence Models & Autoencoders/GANs) | **L4 (Analyze)** & **L6 (Create)** | Train a bidirectional LSTM/GRU classifier on [IMDB 50K Reviews](https://www.kaggle.com/datasets/lakshmi25npathi/imdb-dataset-of-50k-movie-reviews) and visualize a 2D latent Autoencoder/DCGAN on [MNIST](https://docs.pytorch.org/vision/stable/datasets.html). |
+
+## Standard GitHub Student Submission & Assessment Rubric
+
+When adapting these four Day 6 labs for semester coursework, instruct students to maintain a single GitHub repository containing an `experiments/` directory with `LAB-1.ipynb`, `LAB-2.ipynb`, `LAB-3.ipynb`, and `LAB-4.ipynb`. Each notebook follows the six-section structure used in this manual:
+
+1. **Aim** (Problem statement and measurable objectives)
+2. **Theory & Computational Context** (LaTeX equations, assumptions, and failure modes)
+3. **Algorithm** (Step-by-step mathematical pseudocode)
+4. **Case & Interactive Code** (Part A scratch/toy verification + Part B real-world dataset pipeline)
+5. **Result and Discussion** (Quantitative metrics table, convergence plots, and ablation insights)
+6. **Application Problems** (Domain extension exercises)
+
+### Recommended 100-Point Lab Assessment Rubric
+
+| Criterion | Weight | Expectations for Full Credit |
+| :--- | :--- | :--- |
+| **Mathematical First Principles** | **20%** | Correct matrix dimensions, explicit loss equation, and gradient/conditioning interpretation. |
+| **From-Scratch Implementation** | **30%** | Vectorized NumPy or raw PyTorch module works on toy data without high-level wrapper shortcuts. |
+| **Real-World Pipeline Rigor** | **30%** | Zero train-test leakage, proper handling of class imbalance/missing values, and reproducible random seeds. |
+| **Diagnostic Analysis & Plots** | **20%** | Clear loss/metric curves, error analysis on misclassified samples, and substantive answers to Application Problems. |
+
+## Offline Lab Readiness Checklist for Organizers
+
+- **Local Dataset Mirror:** Place `WA_Fn-UseC_-Telco-Customer-Churn.csv`, `chest_xray.zip`, `IMDB Dataset.csv`, and cached `squad` Arrow files on a local LAN share so all 4 labs run even if internet bandwidth drops.
+- **Pre-Cached Model Weights:** Pre-populate `~/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth` and `~/.cache/huggingface/hub/` (`all-MiniLM-L6-v2` and `flan-t5-base`) across lab machines before 9:00 AM on 5 December 2026.
+- **Dual-Mode Execution:** Every companion `.ipynb` notebook includes a `FAST_MODE = True` flag at cell 1 so workstations without CUDA GPUs complete all training loops within 2–3 minutes.

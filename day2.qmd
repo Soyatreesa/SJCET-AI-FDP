@@ -1,0 +1,178 @@
+# Day 2: Advanced Machine Learning — Ensembles, SVMs, Pipelines & Unsupervised Discovery {#sec-day2}
+
+## Chapter Introduction & Tabular Data Dominance
+
+While deep neural networks dominate raw perceptual modalities (vision, audio, natural language), classical advanced methods—specifically **Gradient Boosted Decision Trees (XGBoost, LightGBM)**, **Random Forests**, and **Kernel SVMs** wrapped inside leakage-free **Pipelines**—remain the highest-performing paradigm on structured tabular datasets. In Chapter 2, we prove why combining weak learners crushes variance and bias, derive the dual Lagrangian of Support Vector Machines, formalize Shapley additive explanations (SHAP), and derive Principal Component Analysis (PCA) via Singular Value Decomposition.
+
+---
+
+## Ensemble Learning: Bagging, Random Forests & Gradient Boosting
+
+::: {#thm-bagging-var}
+#### Variance of Correlated Ensemble Averages (Random Forest Principle)
+Let $T_1(\mathbf{x}), \dots, T_B(\mathbf{x})$ be $B$ identically distributed base estimators (such as bootstrap decision trees), each with variance $\text{Var}(T_b(\mathbf{x})) = \sigma^2$ and pairwise correlation $\text{Corr}(T_b(\mathbf{x}), T_{b'}(\mathbf{x})) = \rho \in [0, 1]$ for $b \ne b'$. Then the ensemble average $\bar{T}(\mathbf{x}) = \frac{1}{B}\sum_{b=1}^B T_b(\mathbf{x})$ has variance:
+
+$$\text{Var}\big(\bar{T}(\mathbf{x})\big) = \rho \sigma^2 + \frac{1 - \rho}{B}\sigma^2$$
+:::
+
+*Proof.* By bilinearity of covariance:
+
+$$\text{Var}\!\left(\frac{1}{B}\sum_{b=1}^B T_b\right) = \frac{1}{B^2}\left(\sum_{b=1}^B \text{Var}(T_b) + \sum_{b \ne b'} \text{Cov}(T_b, T_{b'})\right) = \frac{1}{B^2}\Big(B\sigma^2 + B(B-1)\rho\sigma^2\Big) = \frac{1}{B}\sigma^2 + \frac{B-1}{B}\rho\sigma^2 = \rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$$
+
+As $B \to \infty$, the second term vanishes, leaving the irreducible floor $\rho\sigma^2$. Standard Bagging trees still share strong correlation $\rho$ because every bootstrap tree splits on the same dominant top-level features. **Random Forests** break this correlation by restricting each split to a random subset of $m \approx \sqrt{d}$ features, reducing $\rho$ and driving down $\text{Var}(\bar{T})$. $\blacksquare$
+
+### Boosting: From AdaBoost Exponential Loss to Second-Order XGBoost
+
+::: {#thm-xgboost-leaf}
+#### Second-Order Taylor Objective and Optimal Leaf Weights in XGBoost
+Given an additive ensemble $\hat{y}_i^{(t)} = \hat{y}_i^{(t-1)} + f_t(\mathbf{x}_i)$ where tree $f_t$ maps each sample $\mathbf{x}_i$ to one of $J$ leaves with leaf weight $w_j$ ($i \in I_j$), let $g_i = \partial_{\hat{y}^{(t-1)}} \ell(y_i, \hat{y}_i^{(t-1)})$ and $h_i = \partial^2_{\hat{y}^{(t-1)}} \ell(y_i, \hat{y}_i^{(t-1)})$ be the first and second derivatives of the loss. With tree complexity penalty $\Omega(f_t) = \gamma J + \frac{\lambda}{2}\sum_{j=1}^J w_j^2$, the second-order Taylor approximation of the step-$t$ objective yields optimal leaf weights $w_j^*$ and split scoring objective $\tilde{\mathcal{L}}^{(t)}$:
+
+$$w_j^* = -\frac{\sum_{i \in I_j} g_i}{\sum_{i \in I_j} h_i + \lambda}, \qquad \tilde{\mathcal{L}}^{(t)} = -\frac{1}{2}\sum_{j=1}^{J} \frac{\left(\sum_{i \in I_j} g_i\right)^2}{\sum_{i \in I_j} h_i + \lambda} + \gamma J$$
+:::
+
+*Proof.* Expanding $\mathcal{L}^{(t)} = \sum_{i=1}^n \ell(y_i, \hat{y}_i^{(t-1)} + f_t(\mathbf{x}_i)) + \Omega(f_t)$ to second order and dropping constants independent of $f_t$:
+
+$$\tilde{\mathcal{L}}^{(t)} = \sum_{i=1}^n \left[g_i f_t(\mathbf{x}_i) + \frac{1}{2}h_i f_t(\mathbf{x}_i)^2\right] + \gamma J + \frac{\lambda}{2}\sum_{j=1}^J w_j^2 = \sum_{j=1}^J \left[\left(\sum_{i \in I_j} g_i\right)w_j + \frac{1}{2}\left(\sum_{i \in I_j} h_i + \lambda\right)w_j^2\right] + \gamma J$$
+
+Each leaf $j$ is an independent 1D quadratic in $w_j$. Differentiating with respect to $w_j$ and setting to zero gives $w_j^* = -\frac{G_j}{H_j + \lambda}$ (where $G_j = \sum_{i \in I_j} g_i$ and $H_j = \sum_{i \in I_j} h_i$). Substituting $w_j^*$ back yields the minimum leaf energy $-\frac{1}{2}\frac{G_j^2}{H_j + \lambda}$. $\blacksquare$
+
+---
+
+## Support Vector Machines (SVM), Lagrangian Duality & Mercer Kernels
+
+::: {#def-svm-primal}
+#### Soft-Margin SVM Primal & Hinge Loss Equivalence
+Given binary labels $y_i \in \{-1, +1\}$, the soft-margin SVM solves the convex quadratic program:
+
+$$\min_{\mathbf{w}, b, \boldsymbol{\xi}} \frac{1}{2}\|\mathbf{w}\|_2^2 + C\sum_{i=1}^{n} \xi_i \quad \text{subject to} \quad y_i(\mathbf{w}^\top \mathbf{x}_i + b) \ge 1 - \xi_i, \;\; \xi_i \ge 0$$
+
+Since at optimum $\xi_i = \max\big(0, 1 - y_i(\mathbf{w}^\top \mathbf{x}_i + b)\big)$, this is identical to unconstrained minimization of **Hinge Loss** plus $L_2$ regularization:
+
+$$\min_{\mathbf{w}, b} \frac{1}{2}\|\mathbf{w}\|_2^2 + C\sum_{i=1}^{n} \max\big(0,\, 1 - y_i(\mathbf{w}^\top \mathbf{x}_i + b)\big)$$
+:::
+
+Introducing Karush-Kuhn-Tucker (KKT) multipliers $\alpha_i \in [0, C]$, stationarity $\nabla_{\mathbf{w}}\mathcal{L}_P = \mathbf{0}$ yields the **Representer expansion** $\mathbf{w}^* = \sum_{i=1}^n \alpha_i y_i \mathbf{x}_i$, where by complementary slackness $\alpha_i > 0$ **only** for points on or inside the margin ($y_i(\mathbf{w}^\top \mathbf{x}_i + b) \le 1$), called **Support Vectors**. Replacing inner products $\langle \mathbf{x}_i, \mathbf{x}_j \rangle$ with a positive semi-definite Mercer kernel $K(\mathbf{x}_i, \mathbf{x}_j) = \langle \phi(\mathbf{x}_i), \phi(\mathbf{x}_j) \rangle$ yields the non-linear decision function:
+
+$$f(\mathbf{x}) = \text{sign}\!\left(\sum_{i \in \mathcal{SV}} \alpha_i y_i K(\mathbf{x}_i, \mathbf{x}) + b\right)$$
+
+---
+
+## Model Tuning, Pipelines & Game-Theoretic Interpretability (SHAP)
+
+- **Hyperparameter Optimization:** Grid Search scales exponentially as $\mathcal{O}(G^M)$ for $M$ hyperparameters; Random Search samples uniformly and explores marginal dimensions far more efficiently; **Bayesian Optimization (Optuna TPE)** models $p(x \mid y < y^*)$ vs. $p(x \mid y \ge y^*)$ to maximize Expected Improvement.
+- **SHAP (SHapley Additive exPlanations):** Grounded in cooperative game theory, the Shapley value $\phi_j(f, \mathbf{x})$ attributes the shift from baseline expectation $\mathbb{E}[f(\mathbf{X})]$ to prediction $f(\mathbf{x})$ across features $F = \{1, \dots, d\}$:
+
+$$\phi_j(f, \mathbf{x}) = \sum_{S \subseteq F \setminus \{j\}} \frac{|S|!\,(|F| - |S| - 1)!}{|F|!} \Big[ f_{S \cup \{j\}}(\mathbf{x}_{S \cup \{j\}}) - f_S(\mathbf{x}_S) \Big]$$
+
+SHAP is the **unique** attribution method satisfying Local Accuracy ($\sum_{j=1}^d \phi_j = f(\mathbf{x}) - \mathbb{E}[f(\mathbf{X})]$), Missingness, and Consistency.
+
+---
+
+## Unsupervised Learning: $k$-Means, DBSCAN & PCA via SVD
+
+::: {#thm-pca-eckart}
+#### PCA Optimality via Spectral & Singular Value Decomposition
+Let $\tilde{\mathbf{X}} \in \mathbb{R}^{n \times d}$ be a mean-centered data matrix with singular value decomposition $\tilde{\mathbf{X}} = \mathbf{U}\mathbf{\Sigma}\mathbf{V}^\top$, where $\mathbf{\Sigma} = \text{diag}(\sigma_1, \dots, \sigma_d)$ with $\sigma_1 \ge \sigma_2 \ge \dots \ge \sigma_d \ge 0$, and sample covariance matrix $\mathbf{S} = \frac{1}{n-1}\tilde{\mathbf{X}}^\top \tilde{\mathbf{X}} = \mathbf{V}\left(\frac{\mathbf{\Sigma}^2}{n-1}\right)\mathbf{V}^\top$. Then for any target dimension $k < d$, the orthonormal matrix $\mathbf{W}_k \in \mathbb{R}^{d \times k}$ ($\mathbf{W}_k^\top \mathbf{W}_k = \mathbf{I}_k$) that simultaneously:
+1. **Maximizes projected variance** $\text{Tr}(\mathbf{W}_k^\top \mathbf{S} \mathbf{W}_k)$, and
+2. **Minimizes Frobenius reconstruction error** $\|\tilde{\mathbf{X}} - \tilde{\mathbf{X}}\mathbf{W}_k \mathbf{W}_k^\top\|_F^2$
+
+is given by the first $k$ right singular vectors $\mathbf{W}_k^* = \mathbf{V}_k = [\mathbf{v}_1, \dots, \mathbf{v}_k]$, with minimum reconstruction error $\sum_{j=k+1}^d \sigma_j^2$.
+:::
+
+*Proof.* Using $\|\mathbf{A}\|_F^2 = \text{Tr}(\mathbf{A}^\top \mathbf{A})$ and $\mathbf{W}_k^\top \mathbf{W}_k = \mathbf{I}_k$:
+
+$$\|\tilde{\mathbf{X}} - \tilde{\mathbf{X}}\mathbf{W}_k \mathbf{W}_k^\top\|_F^2 = \text{Tr}(\tilde{\mathbf{X}}^\top \tilde{\mathbf{X}}) - 2\text{Tr}(\mathbf{W}_k^\top \tilde{\mathbf{X}}^\top \tilde{\mathbf{X}}\mathbf{W}_k) + \text{Tr}(\mathbf{W}_k^\top \tilde{\mathbf{X}}^\top \tilde{\mathbf{X}}\mathbf{W}_k \mathbf{W}_k^\top \mathbf{W}_k) = (n-1)\text{Tr}(\mathbf{S}) - (n-1)\text{Tr}(\mathbf{W}_k^\top \mathbf{S} \mathbf{W}_k)$$
+
+Thus minimizing reconstruction error is identical to maximizing projected variance $\text{Tr}(\mathbf{W}_k^\top \mathbf{S} \mathbf{W}_k)$, which by Ky Fan's eigenvalue trace theorem is maximized by the top-$k$ eigenvectors $\mathbf{V}_k$ of $\mathbf{S}$, achieving variance $\sum_{j=1}^k \lambda_j = \frac{1}{n-1}\sum_{j=1}^k \sigma_j^2$. $\blacksquare$
+
+::: {#exm-pca-2x2}
+#### Worked Example: Hand-Calculating PCA Eigenpairs of a $2\times 2$ Covariance Matrix
+Suppose a centered 2D dataset has covariance matrix $\mathbf{S} = \begin{bmatrix} 5 & 2 \\ 2 & 2 \end{bmatrix}$.
+1. **Characteristic Polynomial:** $\det(\mathbf{S} - \lambda \mathbf{I}) = (5-\lambda)(2-\lambda) - 4 = \lambda^2 - 7\lambda + 6 = (\lambda - 6)(\lambda - 1) = 0$.
+   Thus $\lambda_1 = 6$ and $\lambda_2 = 1$. Total variance is $\text{Tr}(\mathbf{S}) = 5 + 2 = 7 = \lambda_1 + \lambda_2$.
+2. **Explained Variance Ratio of PC1:** $\frac{\lambda_1}{\lambda_1 + \lambda_2} = \frac{6}{7} \approx 85.71\%$.
+3. **First Principal Direction $\mathbf{v}_1$ (for $\lambda_1 = 6$):**
+   $$\begin{bmatrix} 5-6 & 2 \\ 2 & 2-6 \end{bmatrix}\begin{bmatrix} v_{11} \\ v_{12} \end{bmatrix} = \begin{bmatrix} -1 & 2 \\ 2 & -4 \end{bmatrix}\begin{bmatrix} v_{11} \\ v_{12} \end{bmatrix} = \mathbf{0} \implies v_{11} = 2v_{12} \implies \mathbf{v}_1 = \frac{1}{\sqrt{5}}\begin{bmatrix} 2 \\ 1 \end{bmatrix}$$
+:::
+
+### From-Scratch Python Implementation: Linear SVM (Subgradient Pegasos), $k$-Means++ & SVD-PCA
+
+```python
+import numpy as np
+
+class ScratchLinearSVM:
+    """Primal Soft-Margin SVM trained via Pegasos subgradient descent on Hinge Loss."""
+    def __init__(self, C: float = 1.0, lr: float = 0.01, epochs: int = 300):
+        self.C = C
+        self.lr = lr
+        self.epochs = epochs
+        self.w = None
+        self.b = 0.0
+
+    def fit(self, X: np.ndarray, y: np.ndarray):
+        # Convert binary labels {0, 1} to {-1, +1}
+        y_signed = np.where(y <= 0, -1.0, 1.0)
+        n, d = X.shape
+        self.w = np.zeros(d)
+        self.b = 0.0
+        for _ in range(self.epochs):
+            margins = y_signed * (X @ self.w + self.b)
+            violated = margins < 1.0  # Support vector indicator I[y_i(w^T x_i + b) < 1]
+            dw = self.w - (self.C / n) * (X[violated].T @ y_signed[violated])
+            db = -(self.C / n) * np.sum(y_signed[violated])
+            self.w -= self.lr * dw
+            self.b -= self.lr * float(db)
+        return self
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return (X @ self.w + self.b >= 0.0).astype(int)
+
+class ScratchKMeansPlusPlus:
+    """k-Means clustering with probabilistic D^2 (k-Means++) centroid initialization."""
+    def __init__(self, n_clusters: int = 3, max_iter: int = 100, seed: int = 42):
+        self.k = n_clusters
+        self.max_iter = max_iter
+        self.seed = seed
+        self.centroids = None
+        self.inertia_ = 0.0
+
+    def fit(self, X: np.ndarray):
+        rng = np.random.default_rng(self.seed)
+        n = X.shape[0]
+        centroids = [X[rng.integers(n)]]
+        for _ in range(1, self.k):
+            dist_sq = np.min([np.sum((X - c) ** 2, axis=1) for c in centroids], axis=0)
+            probs = dist_sq / np.sum(dist_sq)
+            centroids.append(X[rng.choice(n, p=probs)])
+        self.centroids = np.asarray(centroids, dtype=np.float64)
+
+        for _ in range(self.max_iter):
+            dists = np.linalg.norm(X[:, None, :] - self.centroids[None, :, :], axis=2)
+            labels = np.argmin(dists, axis=1)
+            new_centroids = np.array([
+                X[labels == j].mean(axis=0) if np.any(labels == j) else self.centroids[j]
+                for j in range(self.k)
+            ])
+            if np.allclose(self.centroids, new_centroids, atol=1e-6):
+                break
+            self.centroids = new_centroids
+
+        final_dists = np.linalg.norm(X[:, None, :] - self.centroids[None, :, :], axis=2)
+        self.labels_ = np.argmin(final_dists, axis=1)
+        self.inertia_ = float(np.sum(np.min(final_dists ** 2, axis=1)))
+        return self
+```
+
+::: {.callout-tip}
+#### Chapter 2 Key Takeaways
+1. **Bagging vs. Boosting:** Random Forests train deep, low-bias trees **in parallel** on bootstrap samples to shrink **variance** ($\rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$); Gradient Boosting trains shallow, high-bias trees **sequentially** on negative loss gradients to shrink **bias**.
+2. **Sparsity in the Dual SVM:** Because $\alpha_i > 0$ only when $y_i(\mathbf{w}^\top \phi(\mathbf{x}_i) + b) \le 1$, SVM inference cost scales with the number of support vectors $|\mathcal{SV}|$, not the full feature dimension of $\phi(\mathbf{x})$.
+3. **DBSCAN vs. $k$-Means:** $k$-Means assumes convex, isotropic spherical clusters and requires pre-specifying $K$; DBSCAN groups arbitrary non-convex manifolds (such as interleaving [`make_moons`](https://scikit-learn.org/stable/datasets/sample_generators.html)) via $(\varepsilon, \text{MinPts})$ density reachability and automatically labels isolated points as noise ($-1$).
+:::
+
+### Day 2 Sample Problems & Worked Solutions
+
+1. **Problem 2.1 (Explicit Quadratic Kernel Map):** Show that the homogeneous degree-2 polynomial kernel $K(\mathbf{x}, \mathbf{z}) = (\mathbf{x}^\top \mathbf{z})^2$ for $\mathbf{x}, \mathbf{z} \in \mathbb{R}^2$ corresponds to an explicit 3D feature map $\phi(\mathbf{x}) \in \mathbb{R}^3$.
+   - *Solution:* Expand $(x_1 z_1 + x_2 z_2)^2 = x_1^2 z_1^2 + 2 x_1 x_2 z_1 z_2 + x_2^2 z_2^2 = \langle \phi(\mathbf{x}), \phi(\mathbf{z}) \rangle$ where $\phi(x_1, x_2) = \big(x_1^2,\, \sqrt{2}x_1 x_2,\, x_2^2\big)^\top$. Thus a circle $x_1^2 + x_2^2 = R^2$ in $\mathbb{R}^2$ becomes a linear hyperplane in $\phi$-space.
+2. **Problem 2.2 (Permutation Importance vs. Impurity Importance):** Why does tree-based Gini impurity importance artificially inflate high-cardinality numerical or ID features, and how does Permutation Importance fix this?
+   - *Solution:* Impurity importance sums $\Delta G$ over all training splits, giving features with many distinct cut points more opportunities to overfit training noise. **Permutation Importance** shuffles feature $j$ on the **held-out validation set** and measures the drop in validation score $\Delta S_j = S_{\text{baseline}} - S_{\text{permuted-}j}$; an overfitted ID column produces $\Delta S_j \approx 0$ (or negative) on validation data.

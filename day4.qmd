@@ -1,0 +1,183 @@
+# Day 4: Transformers & Generative Models — Attention, VAEs, GANs and Diffusion {#sec-day4}
+
+## Chapter Introduction & Eliminating Sequential Recurrence
+
+Recurrent networks ($\text{RNN}, \text{LSTM}, \text{GRU}$) process tokens strictly sequentially ($t = 1, 2, \dots, T$), preventing parallelization across time steps on GPUs and forcing long-range dependencies across $T$ tokens to traverse $\mathcal{O}(T)$ recurrent steps. Introduced by Vaswani et al. (*Attention Is All You Need*, 2017), the **Transformer** replaces recurrence entirely with **Self-Attention**, reducing the maximum path length between any two tokens in a sequence of length $T$ to $\mathcal{O}(1)$ while enabling massive matrix-multiplication parallelism. In the second half of this chapter, we move from discriminative and sequence representation learning to **Deep Generative Modeling**—deriving Variational Autoencoders (VAEs), Generative Adversarial Networks (GANs), and Denoising Diffusion Probabilistic Models (DDPMs).
+
+---
+
+## Sub-Word Tokenization & Contextual Embeddings
+
+### Byte-Pair Encoding (BPE) vs. WordPiece
+
+Word-level vocabularies fail on out-of-vocabulary (OOV) morphological variants (`"backpropagating"`), whereas character-level sequences are $5\times$ longer and carry weak semantic density per token. Modern LLMs use sub-word tokenizers:
+
+- **Byte-Pair Encoding (BPE — GPT family, Llama):** Starts with base characters/bytes and iteratively merges the most frequent adjacent pair $(u, v)$:
+
+$$(u^*, v^*) = \arg\max_{(u, v)} \text{count}(u, v)$$
+
+- **WordPiece (BERT family):** Merges the pair $(u, v)$ that maximizes the unigram language-model likelihood ratio:
+
+$$\text{score}(u, v) = \frac{\text{count}(uv)}{\text{count}(u)\,\text{count}(v)}$$
+
+### Static Embeddings (Word2Vec / GloVe) vs. Contextual Embeddings
+
+In **Word2Vec Skip-Gram**, each word $w$ has a static context-independent vector $\mathbf{v}_w \in \mathbb{R}^d$ trained via Noise-Contrastive Negative Sampling (SGNS), which implicitly factorizes the shifted Pointwise Mutual Information (PMI) matrix $\mathbf{v}_w^\top \mathbf{c}_c \approx \log \frac{P(w, c)}{P(w)P(c)} - \log k$. Because $\mathbf{v}_{\text{bank}}$ is static, *"river bank"* and *"central bank"* receive the exact same vector. Transformers map static token embeddings + positional encodings through $L$ self-attention layers so the representation $\mathbf{h}_t^{[L]}$ is dynamically conditioned on its surrounding sentence.
+
+---
+
+## Scaled Dot-Product Attention, Multi-Head Attention & The Transformer Block
+
+::: {#def-mhsa}
+#### Scaled Dot-Product & Multi-Head Attention (MHSA)
+Given packed sequence representations $\mathbf{X} \in \mathbb{R}^{T \times d_{\text{model}}}$, a single attention head projects $\mathbf{Q} = \mathbf{X}\mathbf{W}_Q$, $\mathbf{K} = \mathbf{X}\mathbf{W}_K$, and $\mathbf{V} = \mathbf{X}\mathbf{W}_V$ with $\mathbf{W}_Q, \mathbf{W}_K \in \mathbb{R}^{d_{\text{model}} \times d_k}$ and $\mathbf{W}_V \in \mathbb{R}^{d_{\text{model}} \times d_v}$, computing:
+
+$$\text{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \text{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_k}} + \mathbf{M}\right)\mathbf{V}$$
+
+where $\mathbf{M} \in \{0, -\infty\}^{T \times T}$ is an optional causal or padding mask ($M_{ij} = -\infty$ for $j > i$ in autoregressive decoders). **Multi-Head Attention** runs $H$ independent heads in parallel with $d_k = d_v = d_{\text{model}} / H$ and projects their concatenation via $\mathbf{W}_O \in \mathbb{R}^{d_{\text{model}} \times d_{\text{model}}}$:
+
+$$\text{MHA}(\mathbf{X}) = \text{Concat}\big(\text{head}_1, \dots, \text{head}_H\big)\mathbf{W}_O, \qquad \text{head}_h = \text{Attention}\big(\mathbf{X}\mathbf{W}_Q^{(h)}, \mathbf{X}\mathbf{W}_K^{(h)}, \mathbf{X}\mathbf{W}_V^{(h)}\big)$$
+:::
+
+::: {#thm-attn-scale}
+#### Variance Scaling Proof of the $\frac{1}{\sqrt{d_k}}$ Factor in Scaled Dot-Product Attention
+Assume the components of query $\mathbf{q} \in \mathbb{R}^{d_k}$ and key $\mathbf{k} \in \mathbb{R}^{d_k}$ are independent random variables with mean $0$ and variance $1$. Then:
+
+1. Their unscaled dot product $s = \mathbf{q}^\top \mathbf{k} = \sum_{j=1}^{d_k} q_j k_j$ has mean $\mathbb{E}[s] = 0$ and variance $\text{Var}(s) = d_k$.
+2. Dividing by $\sqrt{d_k}$ restores unit variance $\text{Var}(s / \sqrt{d_k}) = 1$ for any head dimension $d_k$, preventing the softmax Jacobian $\text{diag}(\mathbf{p}) - \mathbf{p}\mathbf{p}^\top$ from collapsing to zero.
+:::
+
+*Proof.* By independence and zero mean, $\mathbb{E}[q_j k_j] = \mathbb{E}[q_j]\mathbb{E}[k_j] = 0$, and $\text{Var}(q_j k_j) = \mathbb{E}[q_j^2]\mathbb{E}[k_j^2] - (\mathbb{E}[q_j k_j])^2 = 1 \cdot 1 - 0 = 1$. Since the $d_k$ products $q_j k_j$ are mutually independent across coordinates $j = 1, \dots, d_k$:
+
+$$\text{Var}\!\left(\sum_{j=1}^{d_k} q_j k_j\right) = \sum_{j=1}^{d_k} \text{Var}(q_j k_j) = d_k \implies \text{Var}\!\left(\frac{\mathbf{q}^\top \mathbf{k}}{\sqrt{d_k}}\right) = \frac{1}{d_k} \cdot d_k = 1$$
+
+Without $\sqrt{d_k}$ (e.g., for $d_k = 64$), standard deviations reach $\sqrt{64} = 8$, pushing logits into $[-20, +20]$ where softmax assigns $p_{\max} \approx 1$ and $p_{j \ne \max} \approx 0$, causing $\nabla \text{softmax} = \mathbf{0}$. $\blacksquare$
+
+::: {#exm-attn-2x2}
+#### Worked Example: Hand-Calculating Causal Self-Attention on 2 Tokens
+Let $T=2$ tokens have $d_k = 4$ projections $\mathbf{Q} = \mathbf{K} = \begin{bmatrix} 1 & 0 & 1 & 0 \\ 0 & 2 & 0 & 2 \end{bmatrix}$ and values $\mathbf{V} = \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}$.
+
+1. **Scaled Score Matrix:** $\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{4}} = \frac{1}{2}\begin{bmatrix} 2 & 0 \\ 0 & 8 \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ 0 & 4 \end{bmatrix}$.
+2. **Causal Masking ($M_{12} = -\infty$ so Token 1 cannot peek at Token 2):**
+   $$\tilde{\mathbf{S}} = \begin{bmatrix} 1 & -\infty \\ 0 & 4 \end{bmatrix} \xrightarrow{\text{row-wise softmax}} \mathbf{A} = \begin{bmatrix} 1.0 & 0.0 \\ \frac{e^0}{e^0+e^4} & \frac{e^4}{e^0+e^4} \end{bmatrix} \approx \begin{bmatrix} 1.000 & 0.000 \\ 0.018 & 0.982 \end{bmatrix}$$
+3. **Contextual Output $\mathbf{A}\mathbf{V}$:** Row 1 is $[1.0, 2.0]$; Row 2 is $0.018[1, 2] + 0.982[3, 4] = [2.964, 3.964]$.
+:::
+
+### Positional Encoding & Transformer Model Families
+
+Because self-attention is **permutation equivariant** (shuffling input tokens shuffles output rows identically unless order information is injected), sinusoidal positional encodings add a unique geometric phase vector $\mathbf{PE}_{(pos)} \in \mathbb{R}^{d_{\text{model}}}$ to each token embedding at position $pos \in \{0, \dots, T-1\}$:
+
+$$PE_{(pos,\, 2i)} = \sin\!\left(\frac{pos}{10000^{2i / d_{\text{model}}}}\right), \qquad PE_{(pos,\, 2i+1)} = \cos\!\left(\frac{pos}{10000^{2i / d_{\text{model}}}}\right)$$
+
+By the trigonometric angle-sum identity, $(PE_{(pos+k, 2i)}, PE_{(pos+k, 2i+1)})^\top$ is an exact $2\times 2$ orthogonal rotation matrix applied to $(PE_{(pos, 2i)}, PE_{(pos, 2i+1)})^\top$, enabling attention heads to attend by relative offset $k$.
+
+| Model Family | Architecture Type | Attention Masking | Pre-Training Objective & Primary Use Case |
+| :--- | :--- | :--- | :--- |
+| **BERT / RoBERTa** | **Encoder-Only** | Bidirectional (full $T\times T$ visibility) | Masked Language Modeling (predict $15\%$ masked tokens); used for classification, NER, and dense RAG embeddings (`all-MiniLM-L6-v2`) |
+| **GPT / Llama / Gemma** | **Decoder-Only** | Causal lower-triangular mask ($M_{ij} = -\infty$ for $j > i$) | Autoregressive Next-Token Prediction $\sum_t \log P(w_t \mid w_{<t})$; general-purpose text and code generation |
+| **T5 / BART** | **Encoder-Decoder** | Bidirectional encoder + causal decoder + cross-attention | Span corruption / denoising; translation, summarization, and structured `text2text` generation (`flan-t5-base`) |
+| **Vision Transformer (ViT)** | **Patch Encoder** | Bidirectional over $N = (H/P)\times(W/P)$ image patches + `[CLS]` token | Splits an image (e.g., $224\times 224$) into $16\times 16$ patches ($N=196$ tokens), flattens each patch via a linear projection, and runs standard Transformer encoding |
+
+---
+
+## Generative Models: VAEs, GANs & Denoising Diffusion
+
+::: {#thm-vae-elbo}
+#### Variational Autoencoder (VAE) Evidence Lower Bound (ELBO) & Closed-Form Gaussian KL
+Let $p_{\boldsymbol{\theta}}(\mathbf{x}, \mathbf{z}) = p_{\boldsymbol{\theta}}(\mathbf{x}\mid\mathbf{z})p(\mathbf{z})$ be a latent-variable generative model with prior $p(\mathbf{z}) = \mathcal{N}(\mathbf{0}, \mathbf{I}_k)$ and approximate variational posterior $q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x}) = \mathcal{N}\big(\boldsymbol{\mu}_{\boldsymbol{\phi}}(\mathbf{x}),\, \text{diag}(\boldsymbol{\sigma}^2_{\boldsymbol{\phi}}(\mathbf{x}))\big)$. Then for every observation $\mathbf{x}$:
+
+$$\log p_{\boldsymbol{\theta}}(\mathbf{x}) = \underbrace{\mathbb{E}_{q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x})}\big[\log p_{\boldsymbol{\theta}}(\mathbf{x}\mid\mathbf{z})\big] - D_{\text{KL}}\!\left(q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x}) \,\|\, p(\mathbf{z})\right)}_{\text{ELBO}(\boldsymbol{\theta}, \boldsymbol{\phi};\, \mathbf{x})} + D_{\text{KL}}\!\left(q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x}) \,\|\, p_{\boldsymbol{\theta}}(\mathbf{z}\mid\mathbf{x})\right)$$
+
+Since $D_{\text{KL}}\big(q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x}) \parallel p_{\boldsymbol{\theta}}(\mathbf{z}\mid\mathbf{x})\big) \ge 0$, $\text{ELBO}(\boldsymbol{\theta}, \boldsymbol{\phi}; \mathbf{x}) \le \log p_{\boldsymbol{\theta}}(\mathbf{x})$, and the Gaussian KL penalty simplifies analytically to:
+
+$$-D_{\text{KL}}\!\left(\mathcal{N}(\boldsymbol{\mu}, \text{diag}(\boldsymbol{\sigma}^2)) \,\|\, \mathcal{N}(\mathbf{0}, \mathbf{I}_k)\right) = \frac{1}{2}\sum_{j=1}^{k} \left(1 + \log(\sigma_j^2) - \mu_j^2 - \sigma_j^2\right)$$
+:::
+
+*Proof.* Expand $D_{\text{KL}}\big(q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x}) \parallel p_{\boldsymbol{\theta}}(\mathbf{z}\mid\mathbf{x})\big) = \mathbb{E}_{q_{\boldsymbol{\phi}}}\!\left[\log \frac{q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x})\, p_{\boldsymbol{\theta}}(\mathbf{x})}{p_{\boldsymbol{\theta}}(\mathbf{x}, \mathbf{z})}\right] = \log p_{\boldsymbol{\theta}}(\mathbf{x}) - \mathbb{E}_{q_{\boldsymbol{\phi}}}\!\left[\log p_{\boldsymbol{\theta}}(\mathbf{x}\mid\mathbf{z}) - \log \frac{q_{\boldsymbol{\phi}}(\mathbf{z}\mid\mathbf{x})}{p(\mathbf{z})}\right] = \log p_{\boldsymbol{\theta}}(\mathbf{x}) - \text{ELBO}$. For the univariate Gaussian KL between $\mathcal{N}(\mu_j, \sigma_j^2)$ and $\mathcal{N}(0, 1)$, integrating $\int q(z_j)\big[-\frac{1}{2}\log \sigma_j^2 - \frac{(z_j-\mu_j)^2}{2\sigma_j^2} + \frac{z_j^2}{2}\big]dz_j$ using $\mathbb{E}[(z_j-\mu_j)^2] = \sigma_j^2$ and $\mathbb{E}[z_j^2] = \mu_j^2 + \sigma_j^2$ yields $\frac{1}{2}(\mu_j^2 + \sigma_j^2 - 1 - \log \sigma_j^2)$. Summing over $j=1,\dots,k$ completes the proof. $\blacksquare$
+
+::: {.callout-important}
+#### Important Concept in ML & AI: Why the Reparameterization Trick Is Required in VAEs
+If we sample $\mathbf{z} \sim \mathcal{N}(\boldsymbol{\mu}_{\boldsymbol{\phi}}(\mathbf{x}), \text{diag}(\boldsymbol{\sigma}_{\boldsymbol{\phi}}^2(\mathbf{x})))$ directly inside the computational graph, the stochastic sampling node blocks backpropagation to the encoder parameters $\boldsymbol{\phi}$. The **Reparameterization Trick** externalizes randomness by sampling $\boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ outside the parameter path and computing the deterministic differentiable transformation $\mathbf{z} = \boldsymbol{\mu}_{\boldsymbol{\phi}}(\mathbf{x}) + \boldsymbol{\sigma}_{\boldsymbol{\phi}}(\mathbf{x}) \odot \boldsymbol{\epsilon}$.
+:::
+
+### Generative Adversarial Networks (GANs) & Jensen-Shannon Equilibrium
+
+::: {#thm-gan-jsd}
+#### Optimal Discriminator & Global Equilibrium of the GAN Minimax Game
+In Goodfellow et al.'s GAN objective $\min_G \max_D V(D, G) = \int p_{\text{data}}(\mathbf{x})\log D(\mathbf{x})\,d\mathbf{x} + \int p_g(\mathbf{x})\log(1 - D(\mathbf{x}))\,d\mathbf{x}$:
+1. For a fixed generator distribution $p_g$, the optimal discriminator is $D^*_G(\mathbf{x}) = \frac{p_{\text{data}}(\mathbf{x})}{p_{\text{data}}(\mathbf{x}) + p_g(\mathbf{x})}$.
+2. Substituting $D^*_G$ reduces the generator objective to $C(G) = -\log 4 + 2\,\text{JSD}(p_{\text{data}} \parallel p_g)$, achieving its unique global minimum $-\log 4$ if and only if $p_g = p_{\text{data}}$ ($D^*_G(\mathbf{x}) = \frac{1}{2}$ everywhere).
+:::
+
+*Proof.* For any $(a, b) \in \mathbb{R}_+^2 \setminus \{(0,0)\}$, the function $f(y) = a \log y + b \log(1-y)$ on $(0, 1)$ satisfies $f'(y) = \frac{a}{y} - \frac{b}{1-y} = 0 \iff y^* = \frac{a}{a+b}$. Setting $a = p_{\text{data}}(\mathbf{x})$ and $b = p_g(\mathbf{x})$ proves (1). Substituting $D^*_G$ into $V(D^*_G, G)$ gives $\int \big[p_{\text{data}}\log\frac{p_{\text{data}}}{(p_{\text{data}}+p_g)/2} + p_g\log\frac{p_g}{(p_{\text{data}}+p_g)/2}\big]d\mathbf{x} - 2\log 2 = 2\,\text{JSD}(p_{\text{data}} \parallel p_g) - \log 4$. $\blacksquare$
+
+### Denoising Diffusion Probabilistic Models (DDPM)
+
+Given clean sample $\mathbf{x}_0 \sim q(\mathbf{x}_0)$ and variance schedule $\beta_1, \dots, \beta_T \in (0, 1)$, define $\alpha_t = 1 - \beta_t$ and cumulative product $\bar{\alpha}_t = \prod_{s=1}^t \alpha_s$. By the closure of Gaussian convolutions, we can sample noisy state $\mathbf{x}_t$ at any arbitrary timestep $t \in \{1, \dots, T\}$ in **one closed-form step** without iterating $1 \to t$:
+
+$$q(\mathbf{x}_t \mid \mathbf{x}_0) = \mathcal{N}\!\left(\mathbf{x}_t;\, \sqrt{\bar{\alpha}_t}\mathbf{x}_0,\, (1 - \bar{\alpha}_t)\mathbf{I}\right) \iff \mathbf{x}_t = \sqrt{\bar{\alpha}_t}\mathbf{x}_0 + \sqrt{1 - \bar{\alpha}_t}\,\boldsymbol{\epsilon}, \quad \boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$$
+
+A time-conditioned neural network $\boldsymbol{\epsilon}_{\boldsymbol{\theta}}(\mathbf{x}_t, t)$ is trained to predict the injected Gaussian noise $\boldsymbol{\epsilon}$, and generation reverses the chain from $t = T \to 1$.
+
+### From-Scratch Python Implementation: Multi-Head Causal Self-Attention & 1D Diffusion Forward/Reverse Step
+
+```python
+import numpy as np
+
+class ScratchMultiHeadSelfAttention:
+    """Pure NumPy Multi-Head Causal Self-Attention with explicit shape tracking."""
+    def __init__(self, d_model: int = 16, num_heads: int = 4, seed: int = 42):
+        assert d_model % num_heads == 0, "d_model must be divisible by num_heads"
+        self.d_model = d_model
+        self.num_heads = num_heads
+        self.d_k = d_model // num_heads
+        rng = np.random.default_rng(seed)
+        scale = 1.0 / np.sqrt(d_model)
+        self.W_Q = rng.normal(0, scale, size=(d_model, d_model))
+        self.W_K = rng.normal(0, scale, size=(d_model, d_model))
+        self.W_V = rng.normal(0, scale, size=(d_model, d_model))
+        self.W_O = rng.normal(0, scale, size=(d_model, d_model))
+
+    def forward(self, X: np.ndarray, causal: bool = True):
+        # X shape: (B, T, d_model)
+        B, T, D = X.shape
+        H, d_k = self.num_heads, self.d_k
+
+        # Project and reshape to (B, H, T, d_k)
+        Q = (X @ self.W_Q).reshape(B, T, H, d_k).transpose(0, 2, 1, 3)
+        K = (X @ self.W_K).reshape(B, T, H, d_k).transpose(0, 2, 1, 3)
+        V = (X @ self.W_V).reshape(B, T, H, d_k).transpose(0, 2, 1, 3)
+
+        scores = (Q @ K.transpose(0, 1, 3, 2)) / np.sqrt(d_k)  # (B, H, T, T)
+        if causal:
+            mask = np.triu(np.ones((T, T), dtype=bool), k=1)
+            scores = np.where(mask[None, None, :, :], -1e9, scores)
+
+        exp_s = np.exp(scores - np.max(scores, axis=-1, keepdims=True))
+        attn_weights = exp_s / np.sum(exp_s, axis=-1, keepdims=True)
+        context = attn_weights @ V  # (B, H, T, d_k)
+
+        # Merge heads back to (B, T, d_model)
+        merged = context.transpose(0, 2, 1, 3).reshape(B, T, D)
+        return merged @ self.W_O, attn_weights
+
+X_seq = np.random.default_rng(0).normal(size=(2, 5, 16))
+mha = ScratchMultiHeadSelfAttention(d_model=16, num_heads=4)
+out_seq, weights = mha.forward(X_seq, causal=True)
+print("MHA Output Shape:", out_seq.shape, "| Attention Matrix Shape:", weights.shape)
+print("Upper-triangle causal leakage check (should be 0.0):", float(np.sum(np.triu(weights[0, 0], k=1))))
+```
+
+::: {.callout-tip}
+#### Chapter 4 Key Takeaways
+1. **Why Multi-Head Beats Single-Head of Same Total Dimension:** Running $H=8$ heads with $d_k = d_{\text{model}}/8$ costs the exact same FLOPs as a single $d_{\text{model}}$-dimensional head, but allows different heads to attend simultaneously to distinct subspaces (e.g., Head 1 tracks syntactic subject-verb agreement while Head 2 tracks pronoun coreference).
+2. **Pre-LN vs. Post-LN Transformer Blocks:** Modern LLMs apply Layer Normalization *before* the sub-layer ($\mathbf{x} + \text{SubLayer}(\text{LN}(\mathbf{x}))$, called **Pre-LN**) rather than after, keeping the residual stream unattenuated from Layer $L$ to Layer $1$ and allowing stable training without long learning-rate warmups.
+3. **Generative Trilemma (VAE vs. GAN vs. Diffusion):** VAEs offer fast sampling and stable likelihood bounds but slightly blurry reconstructions; GANs offer fast, sharp single-step generation but suffer from adversarial instability and mode collapse; Diffusion models achieve both high sample fidelity and full mode coverage at the cost of iterative multi-step reverse sampling.
+:::
+
+### Day 4 Sample Problems & Worked Solutions
+
+1. **Problem 4.1 (Self-Attention vs. Feed-Forward Parameter Count):** For a Transformer layer with $d_{\text{model}} = 768$, $H = 12$ heads ($d_k = 64$), and MLP expansion ratio $d_{\text{ff}} = 4 d_{\text{model}} = 3072$ (ignoring biases), compute the exact parameter counts of the Multi-Head Self-Attention sub-layer vs. the Position-wise Feed-Forward Network (FFN).
+   - *Solution:* MHA has four $d_{\text{model}} \times d_{\text{model}}$ matrices ($\mathbf{W}_Q, \mathbf{W}_K, \mathbf{W}_V, \mathbf{W}_O$), totaling $4 \times 768^2 = 2,359,296$ parameters. The 2-layer FFN has $\mathbf{W}_1 \in \mathbb{R}^{768 \times 3072}$ and $\mathbf{W}_2 \in \mathbb{R}^{3072 \times 768}$, totaling $2 \times 768 \times 3072 = 4,718,592$ parameters—exactly **two-thirds** ($66.7\%$) of every standard Transformer block's parameters reside in the FFN layers!
+2. **Problem 4.2 (Closed-Form DDPM Forward Marginal):** Given $\beta_1 = 0.1$ and $\beta_2 = 0.2$, compute $\bar{\alpha}_2$ and write the exact Gaussian distribution $q(\mathbf{x}_2 \mid \mathbf{x}_0)$.
+   - *Solution:* $\alpha_1 = 0.9$, $\alpha_2 = 0.8 \implies \bar{\alpha}_2 = \alpha_1 \alpha_2 = 0.72$. Thus $q(\mathbf{x}_2 \mid \mathbf{x}_0) = \mathcal{N}\big(\sqrt{0.72}\,\mathbf{x}_0,\; 0.28\,\mathbf{I}\big)$.

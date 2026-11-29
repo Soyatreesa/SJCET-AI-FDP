@@ -1,0 +1,33 @@
+# Preface & Programme Overview {.unnumbered}
+
+## How to Use This Two-Part Quarto Textbook
+
+This self-guiding textbook accompanies the six-day Hybrid Faculty Development Programme **Machine Learning: From Fundamentals to Emerging AI** (30 November – 5 December 2026). Designed in the spirit of Aurélien Géron's *Hands-On Machine Learning*, Sebastian Raschka's *Machine Learning with PyTorch and Scikit-Learn*, and Aston Zhang et al.'s [*Dive into Deep Learning*](https://d2l.ai/), it unifies the five online theoretical sessions (**Days 1 to 5**, Chapters 1–5) with the full-day offline hands-on implementation.
+Every chapter follows a rigorous four-layer pedagogical progression:
+
+1. **Mathematical & Statistical First Principles:** Formal definitions (`#def-`), theorems with step-by-step proofs (`#thm-`), propositions (`#prp-`), and hand-calculated numerical examples (`#exm-`).
+2. **From-Scratch Vectorized Implementations:** Clean `NumPy` and raw `PyTorch` (`autograd` / `nn.Module`) scripts that expose internal tensor mechanics before calling library wrappers.
+3. **Simple Toy Sample Applications:** Fast, self-contained synthetic and lightweight experiments ([`make_moons`](https://scikit-learn.org/stable/datasets/sample_generators.html), [Torchvision CIFAR-10](https://docs.pytorch.org/vision/stable/datasets.html) subset, local syllabus RAG, [MNIST](https://docs.pytorch.org/vision/stable/datasets.html) 2D manifold) that run in under 60 seconds.
+4. **Advanced Kaggle & Open Dataset Pipelines:** Production workflows on [Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn), [Chest X-Ray Pneumonia](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia), [SQuAD v1.1](https://huggingface.co/datasets/rajpurkar/squad) with [FAISS](https://github.com/facebookresearch/faiss), and [IMDB 50K Movie Reviews](https://www.kaggle.com/datasets/lakshmi25npathi/imdb-dataset-of-50k-movie-reviews).
+
+## Book Structure & Chapter Map
+
+| Chapter | FDP Day | Title & Core Scope |
+| :--- | :--- | :--- |
+| **Chapter 1** (`day1.qmd`) | **Day 1** · 30 Nov 2026 | **Foundations of Machine Learning:** ERM, OLS/Ridge normal equations, Hessian conditioning, Logistic Regression, Decision Trees, Bias-Variance proof & class imbalance |
+| **Chapter 2** (`day2.qmd`) | **Day 2** · 01 Dec 2026 | **Advanced Machine Learning:** Bagging/Random Forest variance theorem, XGBoost 2nd-order Taylor leaves, Soft-Margin SVM duality, SHAP & SVD-PCA proof |
+| **Chapter 3** (`day3.qmd`) | **Day 3** · 02 Dec 2026 | **Deep Learning & Sequence Models:** MLP universal approximation, matrix backpropagation proof, He initialization proof, CNN/ResNet skip connections & LSTM/GRU gates |
+| **Chapter 4** (`day4.qmd`) | **Day 4** · 03 Dec 2026 | **Transformers & Generative Models:** BPE/WordPiece, Scaled Dot-Product & Multi-Head Self-Attention variance proof, BERT/GPT/ViT, VAE ELBO proof, GAN JSD & Diffusion DDPM |
+| **Chapter 5** (`day5.qmd`) | **Day 5** · 04 Dec 2026 | **LLMs & Applied Generative AI:** Perplexity, Chinchilla scaling laws, RLHF vs. DPO, temperature/top-$k$/top-$p$ decoding, FAISS RAG, LoRA proof & Responsible AI |
+| **Chapter 6** (`day6_hands_on_textbook.qmd`) | **Day 6** · 05 Dec 2026 | **Complete Hands-On Master Guide:** Side-by-side [TensorFlow + Keras](https://www.tensorflow.org/guide/keras/sequential_model) vs. [PyTorch](https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html) experiment, why PyTorch dominates research & unified walkthrough of Days 1–5 |
+| **Chapter 7** (`lab1_classical_ml.qmd`) | **Day 6 · Lab 1** | **Hands-On Module 1:** Keras vs. PyTorch on `make_moons`, raw `autograd` Ridge Regression, GPU SVD-PCA & Kaggle Telco Churn pipeline |
+| **Chapter 8** (`lab2_cnn_transfer.qmd`) | **Day 6 · Lab 2** | **Hands-On Module 2:** Tracing `nn.Conv2d` shapes, diagnosing/curing CIFAR-10 overfitting & differential-LR `ResNet-18` on Chest X-Ray Pneumonia |
+| **Chapter 9** (`lab3_rag_gradio.qmd`) | **Day 6 · Lab 3** | **Hands-On Module 3:** `TextbookLoRALinear` from scratch ($98.4\%$ parameter savings), L2-normalized FAISS + PyTorch RAG on SQuAD & Gradio Studio |
+| **Chapter 10** (`lab4_seq_genai.qmd`) | **Day 6 · Lab 4** | **Hands-On Module 4:** Bidirectional LSTM/GRU vs. Mini-Transformer on IMDB 50K Reviews, 2D Convolutional VAE & DCGAN on MNIST |
+| **Appendix A** (`syllabus_mapping.qmd`) | **Day 6 · Closing** | **Course Design & University Syllabus Mapping:** NBA/OBE Bloom's mapping, 100-point rubric & offline lab checklist |
+
+::: {.callout-note}
+#### Companion Slide Deck & Executable Jupyter Notebooks
+- **Live RevealJS Presentation (`day6_slides.qmd`):** Render the standalone progressive code-animation slide deck via `quarto render day6_slides.qmd`.
+- **Jupyter Notebooks (`.ipynb`):** Run `Days1_to_5_Textbook_Code.ipynb`, `Day6_Complete_Hands_On_Textbook.ipynb`, or `experiments/LAB-1.ipynb` through `LAB-4.ipynb` in JupyterLab or Google Colab.
+:::

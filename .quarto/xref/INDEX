@@ -1,0 +1,41 @@
+{
+  "index.qmd": {
+    "index.html": "d96c1d00"
+  },
+  "day1.qmd": {
+    "day1.html": "37f91483"
+  },
+  "day2.qmd": {
+    "day2.html": "c5b3eb15"
+  },
+  "day3.qmd": {
+    "day3.html": "0d30e76c"
+  },
+  "day4.qmd": {
+    "day4.html": "aa445214"
+  },
+  "day5.qmd": {
+    "day5.html": "661460ea"
+  },
+  "day6_hands_on_textbook.qmd": {
+    "day6_hands_on_textbook.html": "90711e96"
+  },
+  "lab1_classical_ml.qmd": {
+    "lab1_classical_ml.html": "9c06084b"
+  },
+  "lab2_cnn_transfer.qmd": {
+    "lab2_cnn_transfer.html": "32e79e3a"
+  },
+  "lab3_rag_gradio.qmd": {
+    "lab3_rag_gradio.html": "4a7e2d31"
+  },
+  "lab4_seq_genai.qmd": {
+    "lab4_seq_genai.html": "120335e6"
+  },
+  "syllabus_mapping.qmd": {
+    "syllabus_mapping.html": "7ba703ee"
+  },
+  "notebooks.qmd": {
+    "notebooks.html": "4af8d2b8"
+  }
+}

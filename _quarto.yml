@@ -1,0 +1,50 @@
+project:
+  type: book
+  output-dir: docs 
+
+book:
+  title: "Machine Learning: From Fundamentals to Emerging AI"
+  subtitle: "A Self-Guiding Mathematical Theory & PyTorch Hands-On Textbook (Days 1 to 6)"
+  author: "Amrita School of AI, Amrita Vishwa Vidyapeetham, Coimbatore Campus"
+  date: "2026-12-05"
+  page-navigation: true
+  sidebar:
+    style: docked
+    search: true
+  page-footer:
+    left: "FDP: Machine Learning — From Fundamentals to Emerging AI (30 Nov – 5 Dec 2026)"
+    right: "SJCET, Palai"
+  chapters:
+    - index.qmd
+    - part: "Part I: Days 1–5 Core Theory & First Principles (Chapters 1–5)"
+      chapters:
+        - day1.qmd
+        - day2.qmd
+        - day3.qmd
+        - day4.qmd
+        - day5.qmd
+    - part: "Part II: Day 6 Hands-On Implementation Textbook (Chapters 6–10)"
+      chapters:
+        - day6_hands_on_textbook.qmd
+        - lab1_classical_ml.qmd
+        - lab2_cnn_transfer.qmd
+        - lab3_rag_gradio.qmd
+        - lab4_seq_genai.qmd
+  appendices:
+    - syllabus_mapping.qmd
+    - notebooks.qmd
+
+execute:
+  freeze: auto
+
+format:
+  html:
+    theme: yeti
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-copy: true
+  pdf:
+    documentclass: scrreprt
+    toc: true
+    number-sections: true
